@@ -37,51 +37,85 @@ const getImageUrl = (path) => {
 const useStyles = (theme) => ({
   main: {
     display: "flex",
-    flexDirection: "column"
+    flexDirection: "column",
+    width: "100%",
+    maxWidth: "100%",
   },
   headerInfo: {
     display: "flex",
     justifyContent: "space-between",
-    borderBottom: "1px solid #ddd",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: "8px",
+    borderBottom: "1px solid #e2e8f0",
     paddingBottom: "10px",
-    marginBottom: "15px",
+    marginBottom: "16px",
     [theme.breakpoints.down('xs')]: {
-      paddingBottom: "6px",
-      marginBottom: "10px",
+      paddingBottom: "8px",
+      marginBottom: "12px",
     }
   },
-  marksText: {
-    color: "#d32f2f",
-    fontWeight: "bold",
-    fontSize: "13px",
-    display: 'flex',
-    alignItems: 'center',
+  badgeRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    flexWrap: "wrap",
+  },
+  typeBadge: {
+    backgroundColor: "#eef2ff",
+    color: "#4338ca",
+    fontWeight: 600,
+    fontSize: "12px",
+    padding: "3px 10px",
+    borderRadius: "12px",
     [theme.breakpoints.down('xs')]: {
       fontSize: "11px",
+      padding: "2px 8px",
+    }
+  },
+  marksBadge: {
+    backgroundColor: "#ecfdf5",
+    color: "#047857",
+    fontWeight: 700,
+    fontSize: "12px",
+    padding: "3px 10px",
+    borderRadius: "12px",
+    [theme.breakpoints.down('xs')]: {
+      fontSize: "11px",
+      padding: "2px 8px",
     }
   },
   questionNumberText: {
     fontWeight: "bold",
     fontSize: "18px",
-    marginBottom: "10px",
-    color: '#333',
+    margin: 0,
+    color: '#1e293b',
     [theme.breakpoints.down('xs')]: {
       fontSize: "16px",
-      marginBottom: "6px",
     }
   },
   quebody: {
     marginBottom: "20px",
     fontSize: "17px",
     lineHeight: "1.6",
+    color: "#1e293b",
+    wordBreak: "break-word",
+    overflowWrap: "anywhere",
+    overflowX: "auto",
+    '& img': {
+      maxWidth: '100%',
+      height: 'auto',
+      borderRadius: '6px',
+      marginTop: '8px',
+    },
+    '& svg': {
+      maxWidth: '100%',
+      height: 'auto',
+    },
     [theme.breakpoints.down('xs')]: {
-      marginBottom: "14px",
-      fontSize: "15px",
-      lineHeight: "1.5",
-      '& img': {
-        maxWidth: '100%',
-        height: 'auto',
-      }
+      marginBottom: "16px",
+      fontSize: "15.5px",
+      lineHeight: "1.55",
     }
   },
   options: {
@@ -89,21 +123,47 @@ const useStyles = (theme) => ({
   },
   optionLabel: {
     width: '100%',
-    padding: '10px',
+    padding: '10px 14px',
     margin: 0,
     marginBottom: '10px',
     fontSize: "16px",
+    border: '1px solid #e2e8f0',
+    borderRadius: '10px',
+    backgroundColor: '#ffffff',
+    transition: 'all 0.15s ease',
+    alignItems: 'flex-start',
+    '& .MuiRadio-root, & .MuiCheckbox-root': {
+      padding: '6px 9px',
+      marginTop: '-2px',
+    },
+    '& .MuiFormControlLabel-label': {
+      width: '100%',
+      paddingTop: '4px',
+      wordBreak: 'break-word',
+      overflowWrap: 'anywhere',
+    },
     '&:hover': {
-      backgroundColor: '#f9f9f9'
+      backgroundColor: '#f8fafc',
+      borderColor: '#cbd5e1',
     },
     [theme.breakpoints.down('xs')]: {
-      padding: '8px 6px',
-      marginBottom: '6px',
-      fontSize: "14px",
+      padding: '8px 10px',
+      marginBottom: '8px',
+      fontSize: "14.5px",
+      borderRadius: '8px',
+      '& .MuiRadio-root, & .MuiCheckbox-root': {
+        padding: '4px 6px',
+      },
       '& img': {
-        maxHeight: '60px',
+        maxHeight: '80px',
+        maxWidth: '100%',
       }
     }
+  },
+  optionLabelSelected: {
+    backgroundColor: '#eef2ff !important',
+    borderColor: '#4338ca !important',
+    boxShadow: '0 0 0 1px rgba(67, 56, 202, 0.25)',
   }
 });
 
@@ -146,30 +206,48 @@ class TestQuestion extends React.Component {
     if(this.props.question !== undefined) {
       const { classes, taketest, question } = this.props;
       const que = taketest.questionid[question];
-      const selectValue = taketest.answersheet.answers[parseInt(question)] || null;
+      if (!que) {
+        return <div style={{ padding: '16px', color: '#64748b' }}>Loading question...</div>;
+      }
+      const rawValue = taketest.answersheet.answers[parseInt(question)];
+      const selectValue = rawValue !== undefined ? rawValue : null;
       
-      const marks = que.marks || 4; // default to 4 if not provided for mockup
+      const marks = que.marks || 4;
+      const totalQuestions = taketest.questionid ? taketest.questionid.length : 0;
+      const typeLabel = que.questionType === 'NUMERICAL' ? 'Numerical' : que.questionType === 'MULTIPLE' ? 'Multiple Choice' : 'Single Choice';
       
       const renderLabel = (text, imgUrl, optionLabel) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%' }}>
-          <strong style={{marginRight: '10px'}}>{optionLabel}.</strong>
-          {typeof text === 'string' && text.trim() !== '' && <span>{text}</span>}
-          {imgUrl && imgUrl !== 'null' && <img src={getImageUrl(imgUrl)} alt="option" style={{ maxHeight: '100px' }} />}
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', width: '100%', flexWrap: 'wrap' }}>
+          <strong style={{ marginRight: '4px', flexShrink: 0, color: '#334155' }}>{optionLabel}.</strong>
+          <div style={{ flex: 1, minWidth: 0, wordBreak: 'break-word' }}>
+            {typeof text === 'string' && text.trim() !== '' && <MathText text={text} />}
+            {imgUrl && imgUrl !== 'null' && (
+              <div style={{ marginTop: '6px' }}>
+                <img src={getImageUrl(imgUrl)} alt="option" style={{ maxHeight: '100px', maxWidth: '100%', objectFit: 'contain' }} />
+              </div>
+            )}
+          </div>
         </div>
       );
 
       const KeypadButton = ({ onClick, children }) => (
-        <Button variant="outlined" style={{ minWidth: '50px', margin: '5px' }} onClick={onClick}>
+        <Button variant="outlined" style={{ minWidth: '56px', minHeight: '44px', margin: '4px', fontSize: '16px', fontWeight: 'bold' }} onClick={onClick}>
           {children}
         </Button>
       );
+
+      const optionLetters = ['A', 'B', 'C', 'D'];
 
       return (
         <div className={classes.main}>
           <div className={classes.headerInfo}>
             <Typography variant="h6" className={classes.questionNumberText}>
-              Question {parseInt(question) + 1}:
+              Question {parseInt(question) + 1}{totalQuestions > 0 ? ` / ${totalQuestions}` : ''}
             </Typography>
+            <div className={classes.badgeRow}>
+              <span className={classes.typeBadge}>{typeLabel}</span>
+              <span className={classes.marksBadge}>+{marks} Marks</span>
+            </div>
           </div>
           
           <div className={classes.quebody}>
@@ -179,22 +257,22 @@ class TestQuestion extends React.Component {
               if (matchData) {
                 return (
                   <div>
-                    <p style={{ margin: 0, marginBottom: '15px' }}>
+                    <p style={{ margin: 0, marginBottom: '12px' }}>
                       <MathText text={matchData.instruction} />
                     </p>
-                    <div style={{ display: 'flex', gap: '20px', marginBottom: '20px', flexWrap: 'wrap', width: '100%' }}>
-                      <div style={{ flex: 1, minWidth: '240px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 16px' }}>
-                        <div style={{ fontWeight: 'bold', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px', marginBottom: '10px', color: '#1e293b' }}>Column I</div>
+                    <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap', width: '100%' }}>
+                      <div style={{ flex: 1, minWidth: '200px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 14px' }}>
+                        <div style={{ fontWeight: 'bold', borderBottom: '1px solid #e2e8f0', paddingBottom: '6px', marginBottom: '8px', color: '#1e293b' }}>Column I</div>
                         {matchData.column1.map((item, idx) => (
-                          <div key={idx} style={{ padding: '6px 0', fontSize: '15px', color: '#334155' }}>
+                          <div key={idx} style={{ padding: '4px 0', fontSize: '14.5px', color: '#334155' }}>
                             <MathText text={item} />
                           </div>
                         ))}
                       </div>
-                      <div style={{ flex: 1, minWidth: '240px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 16px' }}>
-                        <div style={{ fontWeight: 'bold', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px', marginBottom: '10px', color: '#1e293b' }}>Column II</div>
+                      <div style={{ flex: 1, minWidth: '200px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 14px' }}>
+                        <div style={{ fontWeight: 'bold', borderBottom: '1px solid #e2e8f0', paddingBottom: '6px', marginBottom: '8px', color: '#1e293b' }}>Column II</div>
                         {matchData.column2.map((item, idx) => (
-                          <div key={idx} style={{ padding: '6px 0', fontSize: '15px', color: '#334155' }}>
+                          <div key={idx} style={{ padding: '4px 0', fontSize: '14.5px', color: '#334155' }}>
                             <MathText text={item} />
                           </div>
                         ))}
@@ -205,17 +283,17 @@ class TestQuestion extends React.Component {
               }
               return <p style={{ margin: 0, marginBottom: '10px' }}><MathText text={que.body} /></p>;
             })()}
-            {que.bodyImage && <img src={getImageUrl(que.bodyImage)} alt="Question Image" style={{ maxWidth: '100%', maxHeight: '300px' }} />}
+            {que.bodyImage && <img src={getImageUrl(que.bodyImage)} alt="Question" style={{ maxWidth: '100%', maxHeight: '300px', objectFit: 'contain' }} />}
           </div>
           
           {que.questionType === 'NUMERICAL' ? (
-            <div style={{ marginTop: '20px' }}>
+            <div style={{ marginTop: '12px' }}>
               <TextField 
                 variant="outlined" 
                 value={selectValue || ''} 
                 disabled 
-                style={{ marginBottom: '10px', backgroundColor: '#fff' }} 
-                inputProps={{ style: { textAlign: 'center', fontSize: '20px', color: '#000' } }}
+                style={{ marginBottom: '10px', backgroundColor: '#fff', width: '100%', maxWidth: '220px' }} 
+                inputProps={{ style: { textAlign: 'center', fontSize: '20px', color: '#000', fontWeight: 'bold' } }}
               />
               <div style={{ display: 'flex', flexDirection: 'column', width: '100%', maxWidth: '220px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -238,28 +316,51 @@ class TestQuestion extends React.Component {
                   <KeypadButton onClick={() => this.handleKeypad('0')}>0</KeypadButton>
                   <KeypadButton onClick={() => this.handleKeypad('.')}>.</KeypadButton>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '10px' }}>
-                  <Button variant="contained" color="secondary" style={{ width: '45%' }} onClick={() => this.handleKeypad('BACKSPACE')}>Del</Button>
-                  <Button variant="contained" color="default" style={{ width: '45%' }} onClick={() => this.handleKeypad('CLEAR')}>Clear</Button>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', gap: '8px' }}>
+                  <Button variant="contained" color="secondary" style={{ flex: 1 }} onClick={() => this.handleKeypad('BACKSPACE')}>Del</Button>
+                  <Button variant="contained" color="default" style={{ flex: 1 }} onClick={() => this.handleKeypad('CLEAR')}>Clear</Button>
                 </div>
               </div>
             </div>
           ) : que.questionType === 'MULTIPLE' ? (
             <FormControl component="fieldset" className={classes.options}>
               <FormGroup>
-                <FormControlLabel className={classes.optionLabel} control={<Checkbox color="primary" checked={Array.isArray(selectValue) && selectValue.includes(que.options[0])} onChange={() => this.handleMultipleSelect(que.options[0])} />} label={renderLabel(que.options[0], que.optionImages && que.optionImages[0], 'A')} />
-                <FormControlLabel className={classes.optionLabel} control={<Checkbox color="primary" checked={Array.isArray(selectValue) && selectValue.includes(que.options[1])} onChange={() => this.handleMultipleSelect(que.options[1])} />} label={renderLabel(que.options[1], que.optionImages && que.optionImages[1], 'B')} />
-                <FormControlLabel className={classes.optionLabel} control={<Checkbox color="primary" checked={Array.isArray(selectValue) && selectValue.includes(que.options[2])} onChange={() => this.handleMultipleSelect(que.options[2])} />} label={renderLabel(que.options[2], que.optionImages && que.optionImages[2], 'C')} />
-                <FormControlLabel className={classes.optionLabel} control={<Checkbox color="primary" checked={Array.isArray(selectValue) && selectValue.includes(que.options[3])} onChange={() => this.handleMultipleSelect(que.options[3])} />} label={renderLabel(que.options[3], que.optionImages && que.optionImages[3], 'D')} />
+                {optionLetters.map((letter, idx) => {
+                  const optVal = que.options && que.options[idx];
+                  const isChecked = Array.isArray(selectValue) && selectValue.includes(optVal);
+                  return (
+                    <FormControlLabel
+                      key={idx}
+                      className={`${classes.optionLabel} ${isChecked ? classes.optionLabelSelected : ''}`}
+                      control={
+                        <Checkbox
+                          color="primary"
+                          checked={isChecked}
+                          onChange={() => this.handleMultipleSelect(optVal)}
+                        />
+                      }
+                      label={renderLabel(optVal, que.optionImages && que.optionImages[idx], letter)}
+                    />
+                  );
+                })}
               </FormGroup>
             </FormControl>
           ) : (
             <FormControl component="fieldset" className={classes.options}>
-              <RadioGroup aria-label="answer" name="answer" value={selectValue} onChange={(event) => this.optionSelectHandler(event)}>
-                <FormControlLabel className={classes.optionLabel} value={que.options[0]} control={<Radio color="primary" />} label={renderLabel(que.options[0], que.optionImages && que.optionImages[0], 'A')} />
-                <FormControlLabel className={classes.optionLabel} value={que.options[1]} control={<Radio color="primary" />} label={renderLabel(que.options[1], que.optionImages && que.optionImages[1], 'B')} />
-                <FormControlLabel className={classes.optionLabel} value={que.options[2]} control={<Radio color="primary" />} label={renderLabel(que.options[2], que.optionImages && que.optionImages[2], 'C')} />
-                <FormControlLabel className={classes.optionLabel} value={que.options[3]} control={<Radio color="primary" />} label={renderLabel(que.options[3], que.optionImages && que.optionImages[3], 'D')} />
+              <RadioGroup aria-label="answer" name="answer" value={selectValue !== null ? selectValue : ''} onChange={(event) => this.optionSelectHandler(event)}>
+                {optionLetters.map((letter, idx) => {
+                  const optVal = que.options && que.options[idx];
+                  const isSelected = selectValue === optVal;
+                  return (
+                    <FormControlLabel
+                      key={idx}
+                      className={`${classes.optionLabel} ${isSelected ? classes.optionLabelSelected : ''}`}
+                      value={optVal}
+                      control={<Radio color="primary" />}
+                      label={renderLabel(optVal, que.optionImages && que.optionImages[idx], letter)}
+                    />
+                  );
+                })}
               </RadioGroup>
             </FormControl>
           )}

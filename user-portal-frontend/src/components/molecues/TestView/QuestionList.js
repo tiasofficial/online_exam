@@ -1,93 +1,146 @@
 import { withStyles } from "@material-ui/styles";
 import React from "react";
-import { Typography, Box } from "@material-ui/core";
 
 const useStyles = (theme) => ({
   main: {
     display: "flex",
     flexDirection: "column",
     flexGrow: 1,
+    minHeight: 0,
     overflowY: "auto",
+    backgroundColor: "#f8fafc",
   },
   legendContainer: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "15px",
-    padding: "20px",
-    fontSize: "16px",
-    fontWeight: "bold",
-    borderBottom: "1px solid #ccc",
+    display: "grid",
+    gridTemplateColumns: "1fr 1fr",
+    gap: "10px 12px",
+    padding: "14px 16px",
+    fontSize: "13px",
+    fontWeight: 600,
+    color: "#334155",
+    backgroundColor: "#ffffff",
+    borderBottom: "1px solid #e2e8f0",
     [theme.breakpoints.down('sm')]: {
-      padding: "10px",
-      gap: "10px",
-      fontSize: "14px",
+      padding: "12px",
+      gap: "8px 10px",
+      fontSize: "12px",
     }
   },
   legendItem: {
     display: "flex",
     alignItems: "center",
-    width: "45%",
-    lineHeight: "1.3",
-    [theme.breakpoints.down('sm')]: {
-      width: "45%",
-    }
+    gap: "8px",
+    lineHeight: "1.25",
+    minWidth: 0,
   },
-  // Shapes
+  legendItemFull: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    lineHeight: "1.25",
+    gridColumn: "1 / -1",
+  },
+  // Legend badge icons (compact & fixed size so they never squish)
+  legendBadgeBase: {
+    width: "26px",
+    height: "26px",
+    minWidth: "26px",
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: "11px",
+    fontWeight: "bold",
+  },
   shapeNotVisited: {
-    width: "50px", height: "50px", backgroundColor: "#e0e0e0", border: "1px solid #999", borderRadius: "4px",
-    display: "flex", alignItems: "center", justifyContent: "center", marginRight: "10px", color: '#333', cursor: 'pointer', fontSize: "20px", fontWeight: "bold",
-    [theme.breakpoints.down('sm')]: { width: '28px', height: '28px', fontSize: '12px', marginRight: '3px' }
+    width: "40px", height: "40px", backgroundColor: "#e2e8f0", border: "1px solid #94a3b8", borderRadius: "6px",
+    display: "flex", alignItems: "center", justifyContent: "center", color: '#1e293b', cursor: 'pointer', fontSize: "15px", fontWeight: "bold",
+    userSelect: "none", transition: "transform 0.12s ease, box-shadow 0.12s ease",
+    '&:hover': { transform: 'scale(1.05)' },
   },
   shapeNotAnswered: {
-    width: "50px", height: "50px", backgroundColor: "#d32f2f", 
-    borderBottomLeftRadius: "25px", borderBottomRightRadius: "25px", borderRadius: "4px",
-    display: "flex", alignItems: "center", justifyContent: "center", marginRight: "10px", color: 'white', cursor: 'pointer', fontSize: "20px", fontWeight: "bold",
-    [theme.breakpoints.down('sm')]: { width: '28px', height: '28px', fontSize: '12px', marginRight: '3px', borderBottomLeftRadius: "14px", borderBottomRightRadius: "14px" }
+    width: "40px", height: "40px", backgroundColor: "#d32f2f",
+    borderRadius: "6px 6px 20px 20px",
+    display: "flex", alignItems: "center", justifyContent: "center", color: 'white', cursor: 'pointer', fontSize: "15px", fontWeight: "bold",
+    userSelect: "none", transition: "transform 0.12s ease, box-shadow 0.12s ease",
+    '&:hover': { transform: 'scale(1.05)' },
   },
   shapeAnswered: {
-    width: "50px", height: "50px", backgroundColor: "#689f38", 
-    borderTopLeftRadius: "25px", borderTopRightRadius: "25px", borderRadius: "4px",
-    display: "flex", alignItems: "center", justifyContent: "center", marginRight: "10px", color: 'white', cursor: 'pointer', fontSize: "20px", fontWeight: "bold",
-    [theme.breakpoints.down('sm')]: { width: '28px', height: '28px', fontSize: '12px', marginRight: '3px', borderTopLeftRadius: "14px", borderTopRightRadius: "14px" }
+    width: "40px", height: "40px", backgroundColor: "#2e7d32",
+    borderRadius: "20px 20px 6px 6px",
+    display: "flex", alignItems: "center", justifyContent: "center", color: 'white', cursor: 'pointer', fontSize: "15px", fontWeight: "bold",
+    userSelect: "none", transition: "transform 0.12s ease, box-shadow 0.12s ease",
+    '&:hover': { transform: 'scale(1.05)' },
   },
   shapeMarked: {
-    width: "50px", height: "50px", backgroundColor: "#7b1fa2", borderRadius: "50%",
-    display: "flex", alignItems: "center", justifyContent: "center", marginRight: "10px", color: 'white', cursor: 'pointer', fontSize: "20px", fontWeight: "bold",
-    [theme.breakpoints.down('sm')]: { width: '28px', height: '28px', fontSize: '12px', marginRight: '3px' }
+    width: "40px", height: "40px", backgroundColor: "#7b1fa2", borderRadius: "50%",
+    display: "flex", alignItems: "center", justifyContent: "center", color: 'white', cursor: 'pointer', fontSize: "15px", fontWeight: "bold",
+    userSelect: "none", transition: "transform 0.12s ease, box-shadow 0.12s ease",
+    '&:hover': { transform: 'scale(1.05)' },
   },
   shapeMarkedAnswered: {
-    width: "50px", height: "50px", backgroundColor: "#7b1fa2", borderRadius: "50%",
-    display: "flex", alignItems: "center", justifyContent: "center", marginRight: "10px", color: 'white', cursor: 'pointer', fontSize: "20px", fontWeight: "bold",
-    position: "relative",
+    width: "40px", height: "40px", backgroundColor: "#7b1fa2", borderRadius: "50%",
+    display: "flex", alignItems: "center", justifyContent: "center", color: 'white', cursor: 'pointer', fontSize: "15px", fontWeight: "bold",
+    position: "relative", userSelect: "none", transition: "transform 0.12s ease, box-shadow 0.12s ease",
+    '&:hover': { transform: 'scale(1.05)' },
     '&::after': {
       content: '""',
       position: 'absolute',
-      bottom: '3px', right: '3px',
-      width: '14px', height: '14px',
-      backgroundColor: '#689f38',
+      bottom: '2px', right: '2px',
+      width: '11px', height: '11px',
+      backgroundColor: '#4caf50',
       borderRadius: '50%',
       border: '2px solid #fff'
     },
-    [theme.breakpoints.down('sm')]: { width: '28px', height: '28px', fontSize: '12px', marginRight: '3px', '&::after': { width: '8px', height: '8px', bottom: '1px', right: '1px' } }
+  },
+  // Legend-specific mini shapes
+  miniNotVisited: {
+    backgroundColor: "#e2e8f0", border: "1px solid #94a3b8", borderRadius: "4px", color: "#1e293b",
+  },
+  miniNotAnswered: {
+    backgroundColor: "#d32f2f", borderRadius: "4px 4px 12px 12px", color: "#fff",
+  },
+  miniAnswered: {
+    backgroundColor: "#2e7d32", borderRadius: "12px 12px 4px 4px", color: "#fff",
+  },
+  miniMarked: {
+    backgroundColor: "#7b1fa2", borderRadius: "50%", color: "#fff",
+  },
+  miniMarkedAnswered: {
+    backgroundColor: "#7b1fa2", borderRadius: "50%", color: "#fff", position: "relative",
+    '&::after': {
+      content: '""',
+      position: 'absolute',
+      bottom: '0px', right: '0px',
+      width: '8px', height: '8px',
+      backgroundColor: '#4caf50',
+      borderRadius: '50%',
+      border: '1.5px solid #fff'
+    },
   },
   subjectHeader: {
     backgroundColor: '#3b5998',
     color: '#fff',
-    padding: '12px 15px',
+    padding: '10px 16px',
     fontWeight: 'bold',
-    fontSize: '18px'
+    fontSize: '15px',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   gridContainer: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "15px",
-    padding: "20px",
-    backgroundColor: "#eaf3fa", 
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(42px, 1fr))",
+    gap: "10px",
+    padding: "16px",
+    backgroundColor: "#eaf3fa",
     flexGrow: 1,
     alignContent: 'flex-start',
+    justifyItems: 'center',
+    overflowY: 'auto',
     [theme.breakpoints.down('sm')]: {
-      gap: "5px",
-      padding: "10px",
+      gap: "10px",
+      padding: "14px",
     }
   }
 });
@@ -107,49 +160,67 @@ class QuestionList extends React.Component {
   }
 
   render() {
-    const { classes, answers, questionStatuses, callback, subject } = this.props;
+    const { classes, answers, questionStatuses, callback, subject, curIndex } = this.props;
     
     if (!answers || answers.length === 0) {
-      return <div>No questions in test</div>;
+      return <div style={{ padding: 16 }}>No questions in test</div>;
     }
+
+    const counts = { answered: 0, notAnswered: 0, notVisited: 0, marked: 0, markedAnswered: 0 };
+    answers.forEach((_, idx) => {
+      const s = questionStatuses ? questionStatuses[idx] : 0;
+      if (s === 2) counts.answered++;
+      else if (s === 1) counts.notAnswered++;
+      else if (s === 3) counts.marked++;
+      else if (s === 4) counts.markedAnswered++;
+      else counts.notVisited++;
+    });
 
     return (
       <div className={classes.main}>
         {/* Legend */}
         <div className={classes.legendContainer}>
           <div className={classes.legendItem}>
-            <div className={classes.shapeAnswered}></div> Answered
+            <div className={`${classes.legendBadgeBase} ${classes.miniAnswered}`}>{counts.answered}</div>
+            <span>Answered</span>
           </div>
           <div className={classes.legendItem}>
-            <div className={classes.shapeNotAnswered}></div> Not Answered
+            <div className={`${classes.legendBadgeBase} ${classes.miniNotAnswered}`}>{counts.notAnswered}</div>
+            <span>Not Answered</span>
           </div>
           <div className={classes.legendItem}>
-            <div className={classes.shapeNotVisited}></div> Not Visited
+            <div className={`${classes.legendBadgeBase} ${classes.miniNotVisited}`}>{counts.notVisited}</div>
+            <span>Not Visited</span>
           </div>
           <div className={classes.legendItem}>
-            <div className={classes.shapeMarked}></div> Marked for Review
+            <div className={`${classes.legendBadgeBase} ${classes.miniMarked}`}>{counts.marked}</div>
+            <span>Marked</span>
           </div>
-          <div className={classes.legendItem} style={{width: '100%'}}>
-            <div className={classes.shapeMarkedAnswered}></div> Answered & Marked for Review (will be considered for evaluation)
+          <div className={classes.legendItemFull}>
+            <div className={`${classes.legendBadgeBase} ${classes.miniMarkedAnswered}`}>{counts.markedAnswered}</div>
+            <span>Answered &amp; Marked for Review (considered for evaluation)</span>
           </div>
         </div>
 
         {/* Subject Header */}
         <div className={classes.subjectHeader}>
-          {subject || 'Subject'}
+          <span>{subject || 'Questions'}</span>
+          <span style={{ fontSize: '12px', opacity: 0.9 }}>{answers.length} Qs</span>
         </div>
 
         {/* Grid */}
         <div className={classes.gridContainer}>
           {answers.map((_, index) => {
             const status = questionStatuses ? questionStatuses[index] : 0;
+            const isCurrent = curIndex === index;
             return (
               <div 
                 key={index} 
                 className={this.getShapeClass(status)}
                 onClick={() => callback(index)}
                 style={{ 
-                  border: this.props.curIndex === index ? '2px solid #000' : undefined 
+                  boxShadow: isCurrent ? '0 0 0 3px #1e293b' : undefined,
+                  transform: isCurrent ? 'scale(1.06)' : undefined
                 }}
               >
                 {index + 1}

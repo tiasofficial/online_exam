@@ -1,12 +1,19 @@
-import { Button, withStyles, Avatar, Box, Typography, Dialog, DialogTitle, DialogContent, DialogActions } from "@material-ui/core";
+import {
+  Button, withStyles, Avatar, Box, Typography, Dialog, DialogTitle, DialogContent, DialogActions,
+  Drawer, IconButton
+} from "@material-ui/core";
+import AppsIcon from "@material-ui/icons/Apps";
+import CloseIcon from "@material-ui/icons/Close";
+import ChevronLeftIcon from "@material-ui/icons/ChevronLeft";
+import ChevronRightIcon from "@material-ui/icons/ChevronRight";
 import React from "react";
 import { connect } from "react-redux";
 import { Navigate } from "react-router-dom";
-import { AppBar, Toolbar } from "@material-ui/core";
 import Timer from "../../molecues/TestView/Timer";
 import QuestionList from "../../molecues/TestView/QuestionList";
 import TestQuestion from "../../molecues/TestView/TestQuestion";
 import AlertBox from '../../atoms/Alertbox/AlertBox';
+import MathText from '../../atoms/MathText/MathText';
 import { endTestAction, saveAnswerAction, selectedOptionAction } from "../../../redux/actions/takeTestAction";
 import { setAlert } from "../../../redux/actions/alertAction";
 
@@ -15,89 +22,284 @@ const useStyles = (theme) => ({
     display: 'flex',
     flexDirection: 'column',
     height: '100vh',
+    '@supports (height: 100dvh)': {
+      height: '100dvh',
+    },
     overflow: 'hidden',
     backgroundColor: '#fff',
   },
   topBar: {
-    backgroundColor: '#3b5998', 
-    minHeight: '40px !important',
-    padding: '0 15px',
-  },
-  subBar: {
-    backgroundColor: '#f5f5f5',
-    borderBottom: '1px solid #ccc',
-    padding: '0 15px',
+    backgroundColor: '#3b5998',
+    minHeight: '44px',
+    padding: '0 14px',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    minHeight: '40px',
+    color: 'white',
+    flexShrink: 0,
+    gap: '8px',
+    [theme.breakpoints.down('xs')]: {
+      minHeight: '42px',
+      padding: '0 8px',
+    }
   },
-  mainArea: {
-    display: 'flex',
-    flexGrow: 1,
+  topBarTitle: {
+    fontWeight: 700,
+    fontSize: '15px',
     overflow: 'hidden',
-    [theme.breakpoints.down('sm')]: {
-      overflow: 'auto',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    minWidth: 0,
+    flex: 1,
+    [theme.breakpoints.down('xs')]: {
+      fontSize: '13.5px',
     }
   },
-  leftPanel: {
-    flexGrow: 1,
+  topBarActions: {
     display: 'flex',
-    flexDirection: 'column',
-    borderRight: '1px solid #ccc',
-    [theme.breakpoints.down('sm')]: {
-      borderRight: '1px solid #ccc',
+    alignItems: 'center',
+    gap: '6px',
+    flexShrink: 0,
+  },
+  topBarBtn: {
+    color: 'white',
+    textTransform: 'none',
+    fontSize: '13px',
+    padding: '4px 8px',
+    minWidth: 'auto',
+    [theme.breakpoints.down('xs')]: {
+      fontSize: '12px',
+      padding: '3px 6px',
     }
   },
-  rightPanel: {
-    width: '400px',
-    display: 'flex',
-    flexDirection: 'column',
-    backgroundColor: '#f5f5f5',
+  mobileTopSubmitBtn: {
+    display: 'none',
+    backgroundColor: '#16a34a',
+    color: '#fff',
+    fontWeight: 700,
+    fontSize: '12px',
+    padding: '4px 10px',
+    borderRadius: '6px',
+    textTransform: 'none',
+    '&:hover': {
+      backgroundColor: '#15803d',
+    },
     [theme.breakpoints.down('sm')]: {
-      width: '35%',
+      display: 'inline-flex',
+    }
+  },
+  subBar: {
+    backgroundColor: '#f8fafc',
+    borderBottom: '1px solid #cbd5e1',
+    padding: '6px 14px',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    minHeight: '42px',
+    flexShrink: 0,
+    gap: '8px',
+    [theme.breakpoints.down('xs')]: {
+      padding: '5px 8px',
+      minHeight: '38px',
     }
   },
   tabsStrip: {
     display: 'flex',
-    borderBottom: '1px solid #ccc',
-    padding: '5px 15px 0 15px',
+    alignItems: 'center',
+    gap: '6px',
+    overflowX: 'auto',
+    minWidth: 0,
+    scrollbarWidth: 'none',
+    '&::-webkit-scrollbar': {
+      display: 'none',
+    }
   },
   activeTab: {
     backgroundColor: '#4a90e2',
     color: '#fff',
-    padding: '8px 15px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
+    padding: '5px 12px',
+    borderRadius: '6px',
     cursor: 'pointer',
-    fontSize: '14px',
+    fontSize: '13px',
     fontWeight: 'bold',
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
+    [theme.breakpoints.down('xs')]: {
+      padding: '4px 10px',
+      fontSize: '12px',
+    }
   },
   inactiveTab: {
-    backgroundColor: '#eee',
-    color: '#333',
-    padding: '8px 15px',
-    borderTopLeftRadius: '5px',
-    borderTopRightRadius: '5px',
+    backgroundColor: '#e2e8f0',
+    color: '#334155',
+    padding: '5px 12px',
+    borderRadius: '6px',
     cursor: 'pointer',
+    fontSize: '13px',
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
+    '&:hover': {
+      backgroundColor: '#cbd5e1',
+    },
+    [theme.breakpoints.down('xs')]: {
+      padding: '4px 10px',
+      fontSize: '12px',
+    }
+  },
+  timerPill: {
+    display: 'flex',
+    alignItems: 'center',
+    fontWeight: 'bold',
     fontSize: '14px',
-    marginLeft: '5px',
+    backgroundColor: '#fff',
+    border: '1px solid #cbd5e1',
+    borderRadius: '16px',
+    padding: '3px 10px',
+    color: '#0f172a',
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
+    [theme.breakpoints.down('xs')]: {
+      fontSize: '12.5px',
+      padding: '2px 8px',
+    }
+  },
+  // Mobile horizontal question number slider
+  mobilePaletteBar: {
+    display: 'none',
+    alignItems: 'center',
+    backgroundColor: '#f1f5f9',
+    borderBottom: '1px solid #cbd5e1',
+    padding: '6px 8px',
+    gap: '6px',
+    flexShrink: 0,
+    [theme.breakpoints.down('sm')]: {
+      display: 'flex',
+    }
+  },
+  sliderScroll: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    overflowX: 'auto',
+    flex: 1,
+    minWidth: 0,
+    padding: '2px 2px',
+    scrollBehavior: 'smooth',
+    WebkitOverflowScrolling: 'touch',
+    scrollbarWidth: 'none',
+    '&::-webkit-scrollbar': {
+      display: 'none',
+    }
+  },
+  sliderNavBtn: {
+    padding: '4px',
+    backgroundColor: '#ffffff',
+    border: '1px solid #cbd5e1',
+    borderRadius: '6px',
+    flexShrink: 0,
+  },
+  sliderPill: {
+    minWidth: '34px',
+    height: '34px',
+    borderRadius: '8px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: '13px',
+    fontWeight: 700,
+    cursor: 'pointer',
+    flexShrink: 0,
+    userSelect: 'none',
+    position: 'relative',
+    transition: 'transform 0.12s ease',
+  },
+  drawerToggleBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    backgroundColor: '#ffffff',
+    border: '1px solid #94a3b8',
+    borderRadius: '8px',
+    padding: '5px 8px',
+    fontSize: '12px',
+    fontWeight: 700,
+    color: '#1e293b',
+    flexShrink: 0,
+    textTransform: 'none',
+    minWidth: 'auto',
+  },
+  mainArea: {
+    display: 'flex',
+    flexGrow: 1,
+    minHeight: 0,
+    overflow: 'hidden',
+  },
+  leftPanel: {
+    flexGrow: 1,
+    flex: 1,
+    minWidth: 0,
+    minHeight: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    borderRight: '1px solid #ccc',
+    [theme.breakpoints.down('sm')]: {
+      borderRight: 'none',
+      width: '100%',
+    }
+  },
+  rightPanel: {
+    width: '360px',
+    flexShrink: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    backgroundColor: '#f5f5f5',
+    minHeight: 0,
+    [theme.breakpoints.up('lg')]: {
+      width: '400px',
+    },
+    [theme.breakpoints.down('sm')]: {
+      display: 'none',
+    }
   },
   questionContent: {
     flexGrow: 1,
+    minHeight: 0,
     overflowY: 'auto',
-    padding: '20px',
+    overflowX: 'hidden',
+    padding: '20px 24px',
+    WebkitOverflowScrolling: 'touch',
+    [theme.breakpoints.down('sm')]: {
+      padding: '14px 14px',
+    },
+    [theme.breakpoints.down('xs')]: {
+      padding: '12px 12px',
+    }
   },
   bottomActions: {
     display: 'flex',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: '10px',
     padding: '10px 20px',
-    borderTop: '1px solid #ccc',
-    backgroundColor: '#f9f9f9',
+    borderTop: '1px solid #cbd5e1',
+    backgroundColor: '#f8fafc',
+    flexShrink: 0,
     [theme.breakpoints.down('sm')]: {
-      flexDirection: 'column',
-      gap: '10px',
-      padding: '10px',
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      gap: '8px',
+      padding: '8px 10px',
+      paddingBottom: 'calc(8px + env(safe-area-inset-bottom))',
+    }
+  },
+  actionBtnGroup: {
+    display: 'flex',
+    gap: '10px',
+    flexWrap: 'wrap',
+    [theme.breakpoints.down('sm')]: {
+      display: 'contents',
     }
   },
   submitBtn: {
@@ -105,59 +307,62 @@ const useStyles = (theme) => ({
     color: '#fff',
     width: '100%',
     borderRadius: 0,
-    padding: '15px 0',
-    fontSize: '18px',
+    padding: '14px 0',
+    fontSize: '16px',
     fontWeight: 'bold',
+    flexShrink: 0,
     '&:hover': {
       backgroundColor: '#357abd',
     },
-    [theme.breakpoints.down('sm')]: {
-      padding: '10px 0',
-      fontSize: '16px',
-    }
   },
   actionButton: {
     textTransform: 'none',
     fontWeight: 'bold',
-    borderColor: '#ccc',
-    fontSize: '18px',
-    padding: '10px 20px',
-    flexGrow: 1,
+    borderColor: '#cbd5e1',
+    backgroundColor: '#fff',
+    fontSize: '15px',
+    padding: '8px 16px',
     [theme.breakpoints.down('sm')]: {
-      fontSize: '14px',
-      padding: '6px 10px',
+      fontSize: '12.5px',
+      padding: '7px 6px',
+      minHeight: '38px',
+      width: '100%',
+      lineHeight: 1.2,
     }
   },
   actionButtonPrimary: {
     textTransform: 'none',
     fontWeight: 'bold',
-    fontSize: '18px',
-    padding: '10px 20px',
-    flexGrow: 1,
+    fontSize: '15px',
+    padding: '8px 16px',
     [theme.breakpoints.down('sm')]: {
-      fontSize: '14px',
-      padding: '6px 10px',
+      fontSize: '12.5px',
+      padding: '7px 6px',
+      minHeight: '38px',
+      width: '100%',
+      lineHeight: 1.2,
     }
   },
   userInfoBox: {
     display: 'flex',
     alignItems: 'center',
-    padding: '16px',
+    padding: '12px 16px',
     backgroundColor: '#fff',
-    borderBottom: '1px solid #ccc',
-    [theme.breakpoints.down('sm')]: {
-      padding: '8px',
-    }
+    borderBottom: '1px solid #e2e8f0',
+    flexShrink: 0,
   },
   userAvatar: {
-    width: 80,
-    height: 80,
-    marginRight: 15,
-    [theme.breakpoints.down('sm')]: {
-      width: 40,
-      height: 40,
-      marginRight: 10,
-    }
+    width: 48,
+    height: 48,
+    marginRight: 12,
+    backgroundColor: '#3b5998',
+  },
+  drawerPaper: {
+    width: '86vw',
+    maxWidth: '360px',
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100%',
   }
 });
 
@@ -172,8 +377,14 @@ class TestPage extends React.Component {
       timeSpent: timeSpent,
       revisitCounts: revisitCounts,
       lastSwitchTime: Date.now(),
-      rulesDialogOpen: true
+      rulesDialogOpen: true,
+      paletteDrawerOpen: false,
+      questionPaperOpen: false,
+      submitConfirmOpen: false
     };
+
+    this.sliderRef = React.createRef();
+    this.pillRefs = {};
 
     this.handleContextMenu = this.handleContextMenu.bind(this);
     this.handleCopy = this.handleCopy.bind(this);
@@ -301,7 +512,7 @@ class TestPage extends React.Component {
     }
   }
 
-  componentDidUpdate(prevProps) {
+  componentDidUpdate(prevProps, prevState) {
     const prevQCount = prevProps.taketest?.questions?.length || prevProps.taketest?.questionid?.length || prevProps.taketest?.answersheet?.answers?.length || 0;
     const curQCount = this.props.taketest?.questions?.length || this.props.taketest?.questionid?.length || this.props.taketest?.answersheet?.answers?.length || 0;
     if (prevQCount === 0 && curQCount > 0 && this.state.timeSpent.length === 0) {
@@ -312,6 +523,12 @@ class TestPage extends React.Component {
         revisitCounts,
         lastSwitchTime: Date.now()
       });
+    }
+    if (prevState.curIndex !== this.state.curIndex) {
+      const pillEl = this.pillRefs[this.state.curIndex];
+      if (pillEl && typeof pillEl.scrollIntoView === 'function') {
+        pillEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
     }
   }
 
@@ -430,6 +647,46 @@ class TestPage extends React.Component {
     });
   }
 
+  getSliderPillStyle(status, isCurrent) {
+    let backgroundColor = '#e2e8f0';
+    let color = '#1e293b';
+    let border = '1px solid #94a3b8';
+    if (status === 1) {
+      backgroundColor = '#d32f2f';
+      color = '#ffffff';
+      border = '1px solid #b71c1c';
+    } else if (status === 2) {
+      backgroundColor = '#2e7d32';
+      color = '#ffffff';
+      border = '1px solid #1b5e20';
+    } else if (status === 3 || status === 4) {
+      backgroundColor = '#7b1fa2';
+      color = '#ffffff';
+      border = '1px solid #4a148c';
+    }
+    return {
+      backgroundColor,
+      color,
+      border,
+      boxShadow: isCurrent ? '0 0 0 2.5px #0f172a' : undefined,
+      transform: isCurrent ? 'scale(1.06)' : undefined
+    };
+  }
+
+  getSummaryCounts(answers, questionStatuses) {
+    const counts = { answered: 0, notAnswered: 0, notVisited: 0, marked: 0, markedAnswered: 0 };
+    if (!Array.isArray(answers)) return counts;
+    answers.forEach((_, idx) => {
+      const s = questionStatuses ? questionStatuses[idx] : 0;
+      if (s === 2) counts.answered++;
+      else if (s === 1) counts.notAnswered++;
+      else if (s === 3) counts.marked++;
+      else if (s === 4) counts.markedAnswered++;
+      else counts.notVisited++;
+    });
+    return counts;
+  }
+
   render() {
     const { classes, taketest, user } = this.props;
     if (taketest.isRetrived === false) {
@@ -441,36 +698,295 @@ class TestPage extends React.Component {
     const examType = (taketest.test?.targetClass?.examType || '').toLowerCase();
     const isJee = targetClassName.includes('jee') || examType.includes('jee');
     const isNeet = targetClassName.includes('neet') || examType.includes('neet');
+    const answersArr = taketest.answersheet?.answers || [];
+    const totalQuestions = answersArr.length;
+    const questionsList = taketest.questionid || taketest.questions || [];
+
     let testSubject = taketest.test.title;
+    let subjectTabs = null;
     if (isJee) {
       if (this.state.curIndex < 25) testSubject = 'Physics';
       else if (this.state.curIndex < 50) testSubject = 'Chemistry';
       else testSubject = 'Mathematics';
+      subjectTabs = [
+        { label: 'Physics', startIdx: 0 },
+        { label: 'Chemistry', startIdx: 25 },
+        { label: 'Maths', startIdx: 50 }
+      ].filter(t => t.startIdx < totalQuestions);
     } else if (isNeet) {
       if (this.state.curIndex < 45) testSubject = 'Physics';
       else if (this.state.curIndex < 90) testSubject = 'Chemistry';
       else testSubject = 'Biology';
+      subjectTabs = [
+        { label: 'Physics', startIdx: 0 },
+        { label: 'Chemistry', startIdx: 45 },
+        { label: 'Biology', startIdx: 90 }
+      ].filter(t => t.startIdx < totalQuestions);
     }
+
+    const summaryCounts = this.getSummaryCounts(answersArr, this.state.questionStatuses);
 
     return (
       <div className={classes.root} style={{ userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}>
         {/* TOP BAR */}
-        <Box display="flex" justifyContent="flex-end" alignItems="center" className={classes.topBar} color="white">
-          <Box display="flex" gap="10px">
-            <Button style={{color: 'white', textTransform: 'none'}} size="small">Question Paper</Button>
-            <Button style={{color: 'white', textTransform: 'none'}} size="small" onClick={() => this.setState({ rulesDialogOpen: true })}>Instructions</Button>
-          </Box>
-        </Box>
+        <div className={classes.topBar}>
+          <div className={classes.topBarTitle} title={taketest.test.title}>
+            {taketest.test.title || 'Online Test'}
+          </div>
+          <div className={classes.topBarActions}>
+            <Button className={classes.topBarBtn} size="small" onClick={() => this.setState({ questionPaperOpen: true })}>
+              Paper
+            </Button>
+            <Button className={classes.topBarBtn} size="small" onClick={() => this.setState({ rulesDialogOpen: true })}>
+              Info
+            </Button>
+            <Button
+              className={classes.mobileTopSubmitBtn}
+              size="small"
+              onClick={() => this.setState({ submitConfirmOpen: true })}
+            >
+              Submit
+            </Button>
+          </div>
+        </div>
 
         {/* SUB BAR */}
         <div className={classes.subBar}>
-          <div style={{display: 'flex', gap: '5px', alignItems: 'center'}}>
-            <div className={classes.activeTab} style={{borderTopLeftRadius: '0px', borderTopRightRadius: '0px'}}>{testSubject}</div>
+          <div className={classes.tabsStrip}>
+            {subjectTabs && subjectTabs.length > 0 ? (
+              subjectTabs.map((tab) => {
+                const isActive =
+                  (tab.label === 'Physics' && testSubject === 'Physics') ||
+                  (tab.label === 'Chemistry' && testSubject === 'Chemistry') ||
+                  ((tab.label === 'Maths' || tab.label === 'Biology') && (testSubject === 'Mathematics' || testSubject === 'Biology'));
+                return (
+                  <div
+                    key={tab.label}
+                    className={isActive ? classes.activeTab : classes.inactiveTab}
+                    onClick={() => this.setCurIndex(tab.startIdx)}
+                  >
+                    {tab.label}
+                  </div>
+                );
+              })
+            ) : (
+              <div className={classes.activeTab}>{testSubject}</div>
+            )}
           </div>
-          <div style={{display: 'flex', alignItems: 'center', fontWeight: 'bold'}}>
-            Time Left: &nbsp; <Timer time={timerTime} onAutoSave={this.handleAutoSave} onTimeout={() => this.endtest()} />
+          <div className={classes.timerPill}>
+            <span style={{ marginRight: '5px', color: '#64748b', fontWeight: 600 }}>Time:</span>
+            <Timer time={timerTime} onAutoSave={this.handleAutoSave} onTimeout={() => this.endtest()} />
           </div>
         </div>
+
+        {/* MOBILE QUESTION NUMBER SLIDER + PALETTE DRAWER TRIGGER */}
+        {totalQuestions > 0 && (
+          <div className={classes.mobilePaletteBar}>
+            <IconButton
+              size="small"
+              className={classes.sliderNavBtn}
+              disabled={this.state.curIndex <= 0}
+              onClick={() => this.setCurIndex(Math.max(0, this.state.curIndex - 1))}
+              aria-label="Previous question"
+            >
+              <ChevronLeftIcon fontSize="small" />
+            </IconButton>
+
+            <div className={classes.sliderScroll} ref={this.sliderRef}>
+              {answersArr.map((_, idx) => {
+                const status = this.state.questionStatuses ? this.state.questionStatuses[idx] : 0;
+                const isCurrent = this.state.curIndex === idx;
+                return (
+                  <div
+                    key={idx}
+                    ref={(el) => { this.pillRefs[idx] = el; }}
+                    className={classes.sliderPill}
+                    style={this.getSliderPillStyle(status, isCurrent)}
+                    onClick={() => this.setCurIndex(idx)}
+                  >
+                    {idx + 1}
+                    {status === 4 && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          bottom: '2px',
+                          right: '2px',
+                          width: '8px',
+                          height: '8px',
+                          borderRadius: '50%',
+                          backgroundColor: '#4caf50',
+                          border: '1.5px solid #fff'
+                        }}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <IconButton
+              size="small"
+              className={classes.sliderNavBtn}
+              disabled={this.state.curIndex >= totalQuestions - 1}
+              onClick={() => this.setCurIndex(Math.min(totalQuestions - 1, this.state.curIndex + 1))}
+              aria-label="Next question"
+            >
+              <ChevronRightIcon fontSize="small" />
+            </IconButton>
+
+            <Button
+              className={classes.drawerToggleBtn}
+              size="small"
+              onClick={() => this.setState({ paletteDrawerOpen: true })}
+              aria-label="Open question palette"
+            >
+              <AppsIcon style={{ fontSize: '18px', color: '#3b5998' }} />
+              <span>{this.state.curIndex + 1}/{totalQuestions}</span>
+            </Button>
+          </div>
+        )}
+
+        {/* MOBILE SLIDE-OUT PALETTE DRAWER */}
+        <Drawer
+          anchor="right"
+          open={this.state.paletteDrawerOpen}
+          onClose={() => this.setState({ paletteDrawerOpen: false })}
+          classes={{ paper: classes.drawerPaper }}
+        >
+          <Box display="flex" justifyContent="space-between" alignItems="center" style={{ padding: '12px 16px', backgroundColor: '#3b5998', color: '#fff' }}>
+            <Box display="flex" alignItems="center" style={{ gap: '10px', minWidth: 0 }}>
+              <Avatar style={{ width: 34, height: 34, backgroundColor: '#1e3a8a', fontSize: '15px' }}>
+                {(user.username || 'S').charAt(0).toUpperCase()}
+              </Avatar>
+              <Typography variant="subtitle1" style={{ fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {user.username}
+              </Typography>
+            </Box>
+            <IconButton size="small" onClick={() => this.setState({ paletteDrawerOpen: false })} style={{ color: '#fff' }}>
+              <CloseIcon />
+            </IconButton>
+          </Box>
+
+          <QuestionList
+            answers={answersArr}
+            questionStatuses={this.state.questionStatuses}
+            callback={(idx) => {
+              this.setCurIndex(idx);
+              this.setState({ paletteDrawerOpen: false });
+            }}
+            curIndex={this.state.curIndex}
+            subject={testSubject}
+          />
+
+          <Button
+            className={classes.submitBtn}
+            onClick={() => this.setState({ paletteDrawerOpen: false, submitConfirmOpen: true })}
+          >
+            Submit Test
+          </Button>
+        </Drawer>
+
+        {/* QUESTION PAPER OVERVIEW DIALOG */}
+        <Dialog
+          open={this.state.questionPaperOpen}
+          onClose={() => this.setState({ questionPaperOpen: false })}
+          maxWidth="md"
+          fullWidth
+        >
+          <DialogTitle style={{ backgroundColor: '#1e293b', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>Question Paper ({totalQuestions} Questions)</span>
+          </DialogTitle>
+          <DialogContent dividers style={{ padding: '14px', backgroundColor: '#f8fafc' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {questionsList.map((q, idx) => {
+                const status = this.state.questionStatuses ? this.state.questionStatuses[idx] : 0;
+                const isAnswered = status === 2 || status === 4;
+                return (
+                  <div
+                    key={q._id || idx}
+                    onClick={() => {
+                      this.setCurIndex(idx);
+                      this.setState({ questionPaperOpen: false });
+                    }}
+                    style={{
+                      backgroundColor: '#fff',
+                      border: this.state.curIndex === idx ? '2px solid #3b5998' : '1px solid #e2e8f0',
+                      borderRadius: '8px',
+                      padding: '12px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', alignItems: 'center' }}>
+                      <strong style={{ color: '#1e293b' }}>Question {idx + 1}</strong>
+                      <span style={{
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: '10px',
+                        backgroundColor: isAnswered ? '#dcfce7' : '#fee2e2',
+                        color: isAnswered ? '#166534' : '#991b1b'
+                      }}>
+                        {isAnswered ? 'Answered' : 'Not Answered'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '14px', color: '#334155', wordBreak: 'break-word' }}>
+                      {q.body && q.body.trim() !== '' ? <MathText text={q.body} /> : <em>Image Question</em>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => this.setState({ questionPaperOpen: false })} color="primary" variant="contained">
+              Close
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* SUBMIT CONFIRMATION DIALOG */}
+        <Dialog
+          open={this.state.submitConfirmOpen}
+          onClose={() => this.setState({ submitConfirmOpen: false })}
+          maxWidth="xs"
+          fullWidth
+        >
+          <DialogTitle style={{ fontWeight: 'bold' }}>Confirm Test Submission</DialogTitle>
+          <DialogContent dividers>
+            <Typography variant="body2" style={{ marginBottom: '12px', color: '#475569' }}>
+              Are you sure you want to submit your test? You cannot change your answers after submission.
+            </Typography>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '13px' }}>
+              <div style={{ padding: '8px', backgroundColor: '#dcfce7', borderRadius: '6px', color: '#166534', fontWeight: 600 }}>
+                Answered: {summaryCounts.answered + summaryCounts.markedAnswered}
+              </div>
+              <div style={{ padding: '8px', backgroundColor: '#fee2e2', borderRadius: '6px', color: '#991b1b', fontWeight: 600 }}>
+                Not Answered: {summaryCounts.notAnswered}
+              </div>
+              <div style={{ padding: '8px', backgroundColor: '#f3e8ff', borderRadius: '6px', color: '#6b21a8', fontWeight: 600 }}>
+                Marked: {summaryCounts.marked}
+              </div>
+              <div style={{ padding: '8px', backgroundColor: '#f1f5f9', borderRadius: '6px', color: '#334155', fontWeight: 600 }}>
+                Not Visited: {summaryCounts.notVisited}
+              </div>
+            </div>
+          </DialogContent>
+          <DialogActions style={{ padding: '12px 16px' }}>
+            <Button onClick={() => this.setState({ submitConfirmOpen: false })} variant="outlined">
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                this.setState({ submitConfirmOpen: false });
+                this.endtest();
+              }}
+              variant="contained"
+              style={{ backgroundColor: '#16a34a', color: '#fff', fontWeight: 'bold' }}
+            >
+              Yes, Submit Test
+            </Button>
+          </DialogActions>
+        </Dialog>
 
         {/* MAIN LAYOUT */}
         <div className={classes.mainArea} style={{ userSelect: 'none' }}>
@@ -484,12 +1000,12 @@ class TestPage extends React.Component {
                                    this.props.taketest?.test?.targetClass?.name || 
                                    this.props.taketest?.test?.targetClassName || '').toLowerCase();
                 const examTypeStr = (this.props.taketest?.test?.targetClass?.examType || '').toLowerCase();
-                const isJee = className.includes('jee') || examTypeStr.includes('jee');
-                const isNeet = className.includes('neet') || examTypeStr.includes('neet');
+                const isJeeModal = className.includes('jee') || examTypeStr.includes('jee');
+                const isNeetModal = className.includes('neet') || examTypeStr.includes('neet');
                 const totalQ = this.props.taketest?.test?.questions?.length || 0;
                 const durationMins = (this.props.taketest?.test?.duration || 0) / 60;
 
-                if (isJee) {
+                if (isJeeModal) {
                   return (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                       <Typography variant="h6" style={{ color: '#0f172a', fontWeight: 'bold' }}>JEE-Mains Exam Pattern</Typography>
@@ -515,7 +1031,7 @@ class TestPage extends React.Component {
                       </div>
                     </div>
                   );
-                } else if (isNeet) {
+                } else if (isNeetModal) {
                   return (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                       <Typography variant="h6" style={{ color: '#0f172a', fontWeight: 'bold' }}>NEET Exam Pattern</Typography>
@@ -582,47 +1098,56 @@ class TestPage extends React.Component {
             </DialogActions>
           </Dialog>
 
-          {/* LEFT PANEL */}
+          {/* LEFT PANEL (Full width on mobile) */}
           <div className={classes.leftPanel}>
-            
             <div className={classes.questionContent}>
               <AlertBox />
               <TestQuestion 
                 question={this.state.curIndex} 
-                answer={taketest.answersheet.answers[this.state.curIndex]}
+                answer={answersArr[this.state.curIndex]}
               />
             </div>
 
             <div className={classes.bottomActions}>
-              <div style={{display: 'flex', gap: '10px', flexWrap: 'wrap'}}>
-                <Button variant="outlined" onClick={this.handleMarkForReview} className={classes.actionButton}>Mark for Review & Next</Button>
-                <Button variant="outlined" onClick={this.handleClearResponse} className={classes.actionButton}>Clear Response</Button>
+              <div className={classes.actionBtnGroup}>
+                <Button variant="outlined" onClick={this.handleMarkForReview} className={classes.actionButton}>
+                  Mark &amp; Next
+                </Button>
+                <Button variant="outlined" onClick={this.handleClearResponse} className={classes.actionButton}>
+                  Clear Response
+                </Button>
               </div>
-              <div style={{display: 'flex', gap: '10px', flexWrap: 'wrap'}}>
-                <Button variant="contained" style={{backgroundColor: '#7b1fa2', color: 'white'}} onClick={this.handleSaveAndMarkForReview} className={classes.actionButtonPrimary}>Save & Mark for Review</Button>
-                <Button variant="contained" style={{backgroundColor: '#4caf50', color: 'white'}} onClick={this.handleSaveNext} className={classes.actionButtonPrimary}>Save & Next</Button>
+              <div className={classes.actionBtnGroup}>
+                <Button variant="contained" style={{backgroundColor: '#7b1fa2', color: 'white'}} onClick={this.handleSaveAndMarkForReview} className={classes.actionButtonPrimary}>
+                  Save &amp; Mark
+                </Button>
+                <Button variant="contained" style={{backgroundColor: '#2e7d32', color: 'white'}} onClick={this.handleSaveNext} className={classes.actionButtonPrimary}>
+                  Save &amp; Next
+                </Button>
               </div>
             </div>
           </div>
 
-          {/* RIGHT PANEL */}
+          {/* RIGHT PANEL (Desktop only; mobile uses slider + slide-out drawer) */}
           <div className={classes.rightPanel}>
             <Box className={classes.userInfoBox}>
-              <Avatar className={classes.userAvatar} />
-              <Typography variant="h6" style={{fontWeight: 'bold', color: '#333'}}>
+              <Avatar className={classes.userAvatar}>
+                {(user.username || 'S').charAt(0).toUpperCase()}
+              </Avatar>
+              <Typography variant="h6" style={{fontWeight: 'bold', color: '#1e293b', fontSize: '16px'}}>
                 {user.username}
               </Typography>
             </Box>
             
             <QuestionList 
-              answers={taketest.answersheet.answers} 
+              answers={answersArr} 
               questionStatuses={this.state.questionStatuses}
               callback={this.setCurIndex} 
               curIndex={this.state.curIndex}
               subject={testSubject}
             />
 
-            <Button className={classes.submitBtn} onClick={() => this.endtest()}>
+            <Button className={classes.submitBtn} onClick={() => this.setState({ submitConfirmOpen: true })}>
               Submit Test
             </Button>
           </div>
