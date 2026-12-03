@@ -117,9 +117,21 @@ class CompletedTestTableStudent extends React.Component {
               </TableRow>
             </TableHead>
             <TableBody>
-              {this.props.testlist.map((test,index)=>(
+              {this.props.testlist.map((test,index)=>{
+                const isMissed = test.participated === false;
+                const canViewAbsentPaper = !isMissed || test.status === 'RESULT_DECLARED';
+                return (
                 <TableRow key={index}>
-                  <TableCell>{test.title}</TableCell>
+                  <TableCell>
+                    {test.title}
+                    {isMissed && (
+                      <Chip
+                        label="Absent / Not Participated"
+                        size="small"
+                        style={{ marginLeft: '8px', backgroundColor: '#ffebee', color: '#c62828', fontWeight: 600, fontSize: '11px' }}
+                      />
+                    )}
+                  </TableCell>
                   <TableCell style={{textTransform:'lowercase'}}>
                     {test.status}
                     {test.status === 'TEST_COMPLETE' && test.resultTime && (
@@ -129,9 +141,19 @@ class CompletedTestTableStudent extends React.Component {
                     )}
                   </TableCell>
                   <TableCell>{test.maxmarks}</TableCell>
-                  <TableCell><Button variant="contained" color="primary" size="small" onClick={(event)=>(this.onTestClick(event,test._id))}>View</Button></TableCell>
+                  <TableCell>
+                    <Button
+                      variant="contained"
+                      color="primary"
+                      size="small"
+                      disabled={!canViewAbsentPaper}
+                      onClick={(event)=>(this.onTestClick(event,test._id))}
+                    >
+                      {isMissed ? (canViewAbsentPaper ? 'Answer Key / PDF' : 'Result Pending') : 'View'}
+                    </Button>
+                  </TableCell>
                 </TableRow>
-              ))}
+              )})}
             </TableBody>
           </Table>
         </TableContainer>
@@ -142,9 +164,21 @@ class CompletedTestTableStudent extends React.Component {
         {this.props.testlist.length === 0 && (
           <Typography variant="body2" style={{ textAlign: 'center', padding: '20px', color: '#999' }}>No completed tests</Typography>
         )}
-        {this.props.testlist.map((test, index) => (
+        {this.props.testlist.map((test, index) => {
+          const isMissed = test.participated === false;
+          const canViewAbsentPaper = !isMissed || test.status === 'RESULT_DECLARED';
+          return (
           <div key={index} className={this.props.classes.card}>
-            <div className={this.props.classes.cardTitle}>{test.title}</div>
+            <div className={this.props.classes.cardTitle}>
+              {test.title}
+              {isMissed && (
+                <Chip
+                  label="Absent / Missed"
+                  size="small"
+                  style={{ marginLeft: '8px', backgroundColor: '#ffebee', color: '#c62828', fontWeight: 600, fontSize: '11px', height: '22px' }}
+                />
+              )}
+            </div>
             <div className={this.props.classes.cardRow}>
               <span className={this.props.classes.cardLabel}>Status</span>
               <Chip label={test.status} className={this.props.classes.statusChip} size="small"
@@ -168,12 +202,13 @@ class CompletedTestTableStudent extends React.Component {
             )}
             <div className={this.props.classes.cardActions}>
               <Button variant="contained" color="primary" className={this.props.classes.cardBtn}
+                disabled={!canViewAbsentPaper}
                 onClick={(event)=>(this.onTestClick(event,test._id))}>
-                View Result
+                {isMissed ? (canViewAbsentPaper ? 'Answer Key / PDF' : 'Result Pending') : 'View Result'}
               </Button>
             </div>
           </div>
-        ))}
+        )})}
       </div>
     </div>)
   }

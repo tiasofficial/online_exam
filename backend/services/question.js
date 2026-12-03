@@ -1,6 +1,8 @@
 var subjectModel = require('../models/subject')
 var questionModel = require('../models/question');
 var testModel = require('../models/test');
+const testRegistrationModel = require('../models/testRegistration');
+const answersheetModel = require('../models/answersheet');
 const { uploadFile, deleteFile } = require('./cloudinary');
 
 var addQuestion = (req,res,next)=>{
@@ -485,10 +487,10 @@ var getAnsByQuestionId = (req,res,next)=>{
   }
 }
 
-var getQuestionAnswerByIds = (req,res,next) => {
+var getQuestionAnswerByIds = async (req,res,next) => {
   var creator = req.user || null
   if(creator == null) {
-    res.json({
+    return res.status(401).json({
       success : false,
       message : "Permissions not granted!"
     })
@@ -506,48 +508,114 @@ var getQuestionAnswerByIds = (req,res,next) => {
     return;
   }
 
-  questionModel.find({_id:{$in:req.body.queids}})
-  .then(ques=> {
-    if(ques.length < req.body.queids) {
-      res.json({
+  try {
+    // Enforce RESULT_DECLARED security guard for students so active exam answers cannot be leaked
+    if (creator.usertype === 'STUDENT') {
+      const { getTestStatus } = require('./test');
+      const orgFilter = creator.organizationId ? { organizationId: creator.organizationId } : {};
+      const candidateTests = await testModel
+        .find({ ...orgFilter, questions: { $in: req.body.queids } })
+        .populate('targetClass', 'students');
+
+      if (!candidateTests || candidateTests.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: "Answers cannot be accessed before result declaration"
+        });
+      }
+
+      const testIds = candidateTests.map(t => t._id);
+      const [allRegsForTests, studentRegs, studentCompletedSheets] = await Promise.all([
+        testRegistrationModel.distinct('test', { test: { $in: testIds } }),
+        testRegistrationModel.find({ user: creator._id, test: { $in: testIds } }),
+        answersheetModel.find({ student: creator._id, test: { $in: testIds }, completed: true }, { test: 1 })
+      ]);
+
+      const testsWithAnyRegSet = new Set(allRegsForTests.map(id => id.toString()));
+      const studentRegMap = new Map(studentRegs.map(r => [r.test.toString(), r]));
+      const completedTestSet = new Set(studentCompletedSheets.map(s => s.test.toString()));
+
+      const allowedQIds = new Set();
+      const blockedActiveQIds = new Set();
+
+      for (const t of candidateTests) {
+        const tid = t._id.toString();
+        const status = getTestStatus(t);
+        const reg = studentRegMap.get(tid);
+        const isReassignedCompleted = !!(reg && reg.reassignEndTime && completedTestSet.has(tid));
+
+        const hasAnyAssignments = testsWithAnyRegSet.has(tid);
+        let isEligible = false;
+        if (hasAnyAssignments) {
+          isEligible = !!reg;
+        } else if (t.targetClass) {
+          isEligible = !!(t.targetClass.students && t.targetClass.students.some(s => s.toString() === creator._id.toString()));
+        } else {
+          isEligible = true;
+        }
+
+        const isDeclaredForStudent = (status === 'RESULT_DECLARED') || isReassignedCompleted;
+
+        if (!isDeclaredForStudent && status !== 'CANCELLED') {
+          (t.questions || []).forEach(qid => blockedActiveQIds.add(qid.toString()));
+        } else if (isDeclaredForStudent && isEligible) {
+          (t.questions || []).forEach(qid => allowedQIds.add(qid.toString()));
+        }
+      }
+
+      const allPermitted = req.body.queids.every(qid => {
+        const idStr = qid.toString();
+        return allowedQIds.has(idStr) && !blockedActiveQIds.has(idStr);
+      });
+
+      if (!allPermitted) {
+        return res.status(403).json({
+          success: false,
+          message: "Answers cannot be accessed before result declaration"
+        });
+      }
+    }
+
+    const ques = await questionModel.find({_id:{$in:req.body.queids}});
+    if(ques.length < req.body.queids.length) {
+      return res.json({
         success : false,
         message : 'not all question found'
       })
-    } else {
-      var questions = [];
-      for(var id in req.body.queids) {
-        for(var q in ques) {
-          if(ques[q]._id.toString() === req.body.queids[id].toString()) {
-            questions.push({
-              _id : ques[q]._id,
-              body : ques[q].body,
-              options : ques[q].options,
-              marks : ques[q].marks,
-              questionType : ques[q].questionType,
-              answer : ques[q].answer,
-              explanation : ques[q].explanation,
-              difficulty : ques[q].difficulty,
-              bodyImage: ques[q].bodyImage,
-              explanationImage: ques[q].explanationImage,
-              optionImages: ques[q].optionImages
-            })
-            break;
-          }
+    }
+
+    var questions = [];
+    for(var id in req.body.queids) {
+      for(var q in ques) {
+        if(ques[q]._id.toString() === req.body.queids[id].toString()) {
+          questions.push({
+            _id : ques[q]._id,
+            body : ques[q].body,
+            options : ques[q].options,
+            marks : ques[q].marks,
+            questionType : ques[q].questionType,
+            answer : ques[q].answer,
+            explanation : ques[q].explanation,
+            difficulty : ques[q].difficulty,
+            bodyImage: ques[q].bodyImage,
+            explanationImage: ques[q].explanationImage,
+            optionImages: ques[q].optionImages
+          })
+          break;
         }
       }
-      res.json({
-        success : true,
-        questions : questions
-      })
     }
-  })
-  .catch(err=>{
+    res.json({
+      success : true,
+      questions : questions
+    })
+  } catch(err) {
     console.log(err);
     res.json({
       success : false,
       message : 'internal server error'
     })
-  })
+  }
 }
 
 module.exports = {

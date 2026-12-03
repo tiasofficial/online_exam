@@ -1,61 +1,105 @@
 const answersheetModel = require("../models/answersheet");
 const testModel = require("../models/test");
 const subjectModel = require("../models/subject");
+const testRegistrationModel = require("../models/testRegistration");
+const classModel = require("../models/class");
+const userModel = require("../models/user");
 const testService = require("./test");
 
-const getAllCompletedTest = (req,res,next) => {
+const getAllCompletedTest = async (req,res,next) => {
   var creator = req.user || null;
   if(creator == null || req.user.usertype != 'STUDENT') {
-    res.status(401).json({
+    return res.status(401).json({
       success : false,
       message : "Permissions not granted!"
     })
   } 
 
-  answersheetModel.find({student:creator._id, completed:true},{test:1})
-  .then(result => {
-    var testids = result.map(x => (x.test))
-    testModel.find({_id:{$in:testids}}).sort({resultTime:-1})
-    .then(tests => {
-      for(var i in tests) {
-        var correctStatus = testService.getTestStatus(tests[i]);
-        if(correctStatus !== tests[i].status) {
-          testService.updateStatus(tests[i],correctStatus);
-          tests[i].status = correctStatus;
+  try {
+    const [completedSheets, regList, studentClasses] = await Promise.all([
+      answersheetModel.find({ student: creator._id, completed: true }, { test: 1 }),
+      testRegistrationModel.find({ user: creator._id }, { test: 1 }),
+      classModel.find({ students: creator._id }, { _id: 1 })
+    ]);
+
+    const completedTestIds = completedSheets.map(x => x.test);
+    const completedTestIdSet = new Set(completedTestIds.map(id => id.toString()));
+    const regTestIds = regList.map(r => r.test);
+    const regTestIdSet = new Set(regTestIds.map(id => id.toString()));
+    const classIds = studentClasses.map(c => c._id);
+    const classIdSet = new Set(classIds.map(id => id.toString()));
+
+    const orgFilter = creator.organizationId ? { organizationId: creator.organizationId } : {};
+    const candidateTests = await testModel.find({
+      ...orgFilter,
+      $or: [
+        { _id: { $in: completedTestIds } },
+        {
+          endTime: { $lt: new Date() },
+          $or: [
+            { _id: { $in: regTestIds } },
+            { targetClass: { $in: classIds } },
+            { targetClass: null }
+          ]
+        }
+      ]
+    }).sort({ resultTime: -1 });
+
+    const candidateIds = candidateTests.map(t => t._id);
+    const testsWithAnyRegistrations = candidateIds.length > 0
+      ? await testRegistrationModel.distinct('test', { test: { $in: candidateIds } })
+      : [];
+    const testsWithAnyRegSet = new Set(testsWithAnyRegistrations.map(id => id.toString()));
+
+    const completedtestlist = [];
+    for (const t of candidateTests) {
+      var correctStatus = testService.getTestStatus(t);
+      if (correctStatus !== t.status) {
+        testService.updateStatus(t, correctStatus);
+        t.status = correctStatus;
+      }
+
+      const tid = t._id.toString();
+      const participated = completedTestIdSet.has(tid);
+
+      if (!participated) {
+        if (t.status === 'CANCELLED') continue;
+        // Enforce strict assignment visibility for missed tests
+        if (testsWithAnyRegSet.has(tid)) {
+          if (!regTestIdSet.has(tid)) continue;
+        } else if (t.targetClass) {
+          if (!classIdSet.has(t.targetClass.toString())) continue;
         }
       }
 
-      res.json({
-        success : true,
-        completedtestlist : tests.map(t => ({
-          _id: t._id,
-          title:t.title,
-          status : t.status,
-          maxmarks : t.maxmarks,
-          subjects : t.subjects
-        }))
-      })
-    })
-    .catch(err => {
-      console.log(err);
-      res.json({
-        success : false,
-        message : 'Internal server error in test'
-      })
-    })
-  }).catch(err => {
+      completedtestlist.push({
+        _id: t._id,
+        title: t.title,
+        status: t.status,
+        maxmarks: t.maxmarks,
+        subjects: t.subjects,
+        resultTime: t.resultTime,
+        participated: participated
+      });
+    }
+
+    res.json({
+      success : true,
+      completedtestlist : completedtestlist
+    });
+  } catch (err) {
     console.log(err);
     res.json({
       success : false,
-      message : 'Internal server error in answersheet'
-    })
-  })
+      message : 'Internal server error'
+    });
+  }
 }
 
 const getResultMainDetailsByTestId = async (req, res, next) => {
   var creator = req.user || null;
   if(creator == null || req.user.usertype != 'STUDENT') {
-    res.status(401).json({
+    return res.status(401).json({
       success : false,
       message : "Permissions not granted!"
     })
@@ -75,16 +119,13 @@ const getResultMainDetailsByTestId = async (req, res, next) => {
   }
 
   try {
-    const testRegistrationModel = require('../models/testRegistration');
-    const answersheets = await answersheetModel.find({student:creator._id, test:req.body.testid, completed:true});
-    
-    if (!answersheets[0]) {
-      return res.json({ success: false, message: 'Answer sheet not found' });
-    }
-
     const test = await testModel.findById(req.body.testid).populate('targetClass');
     if (!test) {
       return res.json({ success: false, message: 'Test not found' });
+    }
+
+    if (test.organizationId && creator.organizationId && test.organizationId.toString() !== creator.organizationId.toString()) {
+      return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
     var correctStatus = testService.getTestStatus(test);
@@ -93,9 +134,35 @@ const getResultMainDetailsByTestId = async (req, res, next) => {
       test.status = correctStatus;
     }
 
+    const [answersheets, reg] = await Promise.all([
+      answersheetModel.find({student:creator._id, test:req.body.testid, completed:true}),
+      testRegistrationModel.findOne({ test: test._id, user: creator._id })
+    ]);
+
+    const participated = !!(answersheets && answersheets[0]);
+    if (!participated) {
+      const hasAnyAssignments = await testRegistrationModel.exists({ test: test._id });
+      if (hasAnyAssignments) {
+        if (!reg) {
+          return res.json({ success: false, message: 'You are not assigned to this test' });
+        }
+      } else if (test.targetClass) {
+        const isEnrolled = test.targetClass.students && test.targetClass.students.some(s => s.toString() === creator._id.toString());
+        if (!isEnrolled) {
+          return res.json({ success: false, message: 'You are not enrolled in the class for this test' });
+        }
+      }
+
+      if (test.status !== 'RESULT_DECLARED') {
+        return res.json({
+          success: false,
+          message: 'Question paper and answer key PDF will be available after the result is declared.'
+        });
+      }
+    }
+
     // Check if this student was reassigned — if so, result is available immediately after completion
-    const reg = await testRegistrationModel.findOne({ test: test._id, user: creator._id });
-    const isReassigned = !!(reg && reg.reassignEndTime);
+    const isReassigned = !!(reg && reg.reassignEndTime && participated);
     const effectiveResultDeclared = (test.status === 'RESULT_DECLARED') || isReassigned;
 
     let subjectIds = [...(test.subjects || [])];
@@ -115,21 +182,21 @@ const getResultMainDetailsByTestId = async (req, res, next) => {
       // Top 3 leaderboard only
       const top3 = allAnswersheets.slice(0, 3);
       leaderboard = top3.map((sheet, index) => {
-        if (sheet.student._id.toString() === creator._id.toString()) {
+        if (participated && sheet.student && sheet.student._id.toString() === creator._id.toString()) {
           studentRank = index + 1;
         }
         return {
           rank: index + 1,
-          studentName: sheet.student.username,
+          studentName: sheet.student ? sheet.student.username : 'Student',
           score: sheet.score,
-          isCurrentUser: sheet.student._id.toString() === creator._id.toString()
+          isCurrentUser: !!(sheet.student && sheet.student._id.toString() === creator._id.toString())
         };
       });
 
-      // If current student is not in top 3, still find their rank
-      if (studentRank === null) {
+      // If current student participated and is not in top 3, still find their rank
+      if (participated && studentRank === null) {
         allAnswersheets.forEach((sheet, index) => {
-          if (sheet.student._id.toString() === creator._id.toString()) {
+          if (sheet.student && sheet.student._id.toString() === creator._id.toString()) {
             studentRank = index + 1;
           }
         });
@@ -156,18 +223,22 @@ const getResultMainDetailsByTestId = async (req, res, next) => {
       }
     }
 
+    const emptyAnswers = new Array((test.questions || []).length).fill(null);
+
     res.json({
       success: true,
       result: {
         title: test.title,
         status: effectiveResultDeclared ? 'RESULT_DECLARED' : test.status,
+        resultTime: test.resultTime,
+        participated: participated,
         maxmarks: test.maxmarks,
         subjects: subs,
-        score: answersheets[0].score,
+        score: participated ? answersheets[0].score : null,
         questions: test.questions,
-        answers: answersheets[0].answers,
-        timeSpent: answersheets[0].timeSpent,
-        revisitCounts: answersheets[0].revisitCounts,
+        answers: participated ? answersheets[0].answers : emptyAnswers,
+        timeSpent: participated ? answersheets[0].timeSpent : [],
+        revisitCounts: participated ? answersheets[0].revisitCounts : [],
         rank: studentRank,
         leaderboard: leaderboard,
         avgTimePerQuestion: avgTimePerQuestion,
@@ -181,9 +252,6 @@ const getResultMainDetailsByTestId = async (req, res, next) => {
   }
 
 }
-
-const classModel = require("../models/class");
-const userModel = require("../models/user");
 
 const getTestResultsForTeacher = async (req, res, next) => {
   var creator = req.user || null;

@@ -365,9 +365,10 @@ class TestResultStudent extends React.Component {
 
     const studentName = user ? (user.username || user.name || 'Student') : 'Student';
     const studentEmail = user ? (user.email || '') : '';
+    const isAbsent = test.participated === false;
     const testTitle = test.title || 'Test Result';
-    const scoreText = `${test.score !== undefined ? test.score : 0} / ${test.maxmarks || 300}`;
-    const rankText = test.rank ? `#${test.rank}` : 'N/A';
+    const scoreText = isAbsent ? 'Absent' : `${test.score !== undefined && test.score !== null ? test.score : 0} / ${test.maxmarks || 300}`;
+    const rankText = !isAbsent && test.rank ? `#${test.rank}` : 'N/A';
 
     let html = `<!DOCTYPE html>
 <html>
@@ -850,7 +851,9 @@ class TestResultStudent extends React.Component {
         <div className={this.props.classes.detailRow}>
           <span className={this.props.classes.detailLabel}>Obtained Marks</span>
           <span className={this.props.classes.detailValue}>
-            {test.status === 'RESULT_DECLARED' ? (
+            {test.participated === false ? (
+              <span style={{ color: '#dc2626', fontWeight: '700', fontSize: '15px' }}>Absent (Did not participate)</span>
+            ) : test.status === 'RESULT_DECLARED' ? (
               <span style={{ color: '#2e7d32', fontWeight: '800', fontSize: '18px' }}>{test.score}</span>
             ) : (
               <span style={{ fontSize: '12px', color: '#e65100' }}>
@@ -859,7 +862,7 @@ class TestResultStudent extends React.Component {
             )}
           </span>
         </div>
-        {test.status === 'RESULT_DECLARED' && test.rank !== null && (
+        {test.participated !== false && test.status === 'RESULT_DECLARED' && test.rank !== null && (
           <div className={this.props.classes.detailRow}>
             <span className={this.props.classes.detailLabel}>Your Rank</span>
             <span className={this.props.classes.rankBadge}>#{test.rank}</span>
@@ -888,7 +891,7 @@ class TestResultStudent extends React.Component {
             onClick={() => this.downloadPDF()}
             style={{ backgroundColor: '#2e7d32', color: '#fff' }}
           >
-            Download PDF
+            {test.participated === false ? 'Download Question & Answer PDF' : 'Download PDF'}
           </Button>
         </div>
       </div>

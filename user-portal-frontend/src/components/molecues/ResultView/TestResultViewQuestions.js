@@ -220,7 +220,7 @@ class TestResultViewQuestions extends React.Component {
             normalizedAnswer = normalizedAnswer.split(',');
         }
         
-        let normalizedStudentAnswer = this.props.result.answers[i];
+        let normalizedStudentAnswer = this.props.result.answers ? this.props.result.answers[i] : null;
         if (q.questionType === 'MULTIPLE' && typeof normalizedStudentAnswer === 'string') {
             normalizedStudentAnswer = normalizedStudentAnswer.split(',');
         }
