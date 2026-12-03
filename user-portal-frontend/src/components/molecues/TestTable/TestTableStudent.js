@@ -120,8 +120,6 @@ class TestTableStudent extends React.Component {
                 <TableCell className={this.props.classes.tableHeader}>Status</TableCell>
                 <TableCell className={this.props.classes.tableHeader}>total<br/>marks</TableCell>
                 <TableCell className={this.props.classes.tableHeader}>Duration<br/>(hours)</TableCell>
-                <TableCell className={this.props.classes.tableHeader}>Registration start</TableCell>
-                <TableCell className={this.props.classes.tableHeader}>Registration end</TableCell>
                 <TableCell className={this.props.classes.tableHeader}>Test start</TableCell>
                 <TableCell className={this.props.classes.tableHeader}>Test end</TableCell>
                 <TableCell className={this.props.classes.tableHeader}>Result</TableCell>
@@ -145,8 +143,6 @@ class TestTableStudent extends React.Component {
                   <TableCell style={{textTransform:'lowercase'}}>{test.status}</TableCell>
                   <TableCell>{test.maxmarks}</TableCell>
                   <TableCell>{getTimePretty(test.duration)}</TableCell>
-                  <TableCell>{getDatePretty(test.regStartTime)}</TableCell>
-                  <TableCell>{getDatePretty(test.regEndTime)}</TableCell>
                   <TableCell>{getDatePretty(test.startTime)}</TableCell>
                   <TableCell>{getDatePretty(test.endTime)}</TableCell>
                   <TableCell>{getDatePretty(test.resultTime)}</TableCell>

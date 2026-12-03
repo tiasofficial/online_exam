@@ -81,8 +81,6 @@ class ViewTest extends React.Component {
       queTypes : this.props.testDetails.test.queTypes,
       startTime: new Date(this.props.testDetails.test.startTime).toLocaleString(),
       endTime : new Date(this.props.testDetails.test.endTime).toLocaleString(),
-      regStartTime : this.props.testDetails.test.regStartTime ? new Date(this.props.testDetails.test.regStartTime).toLocaleString() : "N/A",
-      regEndTime : this.props.testDetails.test.regEndTime ? new Date(this.props.testDetails.test.regEndTime).toLocaleString() : "N/A",
       resultTime :  this.props.testDetails.test.resultTime ? new Date(this.props.testDetails.test.resultTime).toLocaleString() : "N/A",
       duration : Math.round(this.props.testDetails.test.duration / 60),
       showPreview : false,
@@ -92,8 +90,6 @@ class ViewTest extends React.Component {
       openEditTime: false,
       editStartTime: this.props.testDetails.test.startTime.slice(0, 16),
       editEndTime: this.props.testDetails.test.endTime.slice(0, 16),
-      editRegStartTime: this.props.testDetails.test.regStartTime ? this.props.testDetails.test.regStartTime.slice(0, 16) : "",
-      editRegEndTime: this.props.testDetails.test.regEndTime ? this.props.testDetails.test.regEndTime.slice(0, 16) : "",
       editResultTime: this.props.testDetails.test.resultTime ? this.props.testDetails.test.resultTime.slice(0, 16) : "",
       
       openReassign: false,
@@ -119,8 +115,6 @@ class ViewTest extends React.Component {
         queTypes: test.queTypes,
         startTime: new Date(test.startTime).toLocaleString(),
         endTime: new Date(test.endTime).toLocaleString(),
-        regStartTime: test.regStartTime ? new Date(test.regStartTime).toLocaleString() : "N/A",
-        regEndTime: test.regEndTime ? new Date(test.regEndTime).toLocaleString() : "N/A",
         resultTime: test.resultTime ? new Date(test.resultTime).toLocaleString() : "N/A",
         duration: Math.round(test.duration / 60),
         showPreview: false,
@@ -302,14 +296,6 @@ class ViewTest extends React.Component {
         <div className={this.props.classes.field}>
           <div className={this.props.classes.fieldkey}>Max Marks</div>
           <div className={this.props.classes.fieldvalue}>{this.state.maxmarks}</div>
-        </div>
-        <div className={this.props.classes.field}>
-          <div className={this.props.classes.fieldkey}>Registration Start Time</div>
-          <div className={this.props.classes.fieldvalue}>{this.state.regStartTime}</div>
-        </div>
-        <div className={this.props.classes.field}>
-          <div className={this.props.classes.fieldkey}>Registration End Time</div>
-          <div className={this.props.classes.fieldvalue}>{this.state.regEndTime}</div>
         </div>
         <div className={this.props.classes.field}>
           <div className={this.props.classes.fieldkey}>Test Start Time</div>

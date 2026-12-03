@@ -62,8 +62,6 @@ class CreateTestForm extends React.Component {
       startTime: null,
       endTime : null,
       duration : 30,
-      regStartTime : null,
-      regEndTime : null,
       resultTime : null,
       targetClass: "",
       assignedStudents: [],
@@ -178,20 +176,6 @@ class CreateTestForm extends React.Component {
     })
   }
 
-  regStartTimeInputHandler = (date) => {
-    this.setState({
-      ...this.state,
-      regStartTime : date
-    })
-  }
-
-  regEndTimeInputHandler = (date) => {
-    this.setState({
-      ...this.state,
-      regEndTime : date
-    })
-  }
-
   resultTimeInputHandler = (date) => {
     this.setState({
       ...this.state,
@@ -219,12 +203,8 @@ class CreateTestForm extends React.Component {
       this.sendAlert('error','Invalid input','select at least one subject');
     } else if(!this.state.startTime || !this.state.endTime || !this.state.resultTime) {
       this.sendAlert('error','Invalid input','Please fill in all required times (Start, End, Result)');
-    } else if(this.state.regStartTime && this.state.regEndTime && this.state.regStartTime.getTime() >= this.state.regEndTime.getTime()) {
-      this.sendAlert('error','Invalid input','Invalid Registration start and end time');
     } else if(this.state.startTime && this.state.endTime && this.state.startTime.getTime() >= this.state.endTime.getTime()) {
       this.sendAlert('error','Invalid input','Invalid Test start and end time');
-    } else if(this.state.regEndTime && this.state.startTime && this.state.regEndTime.getTime() >= this.state.startTime.getTime()) {
-      this.sendAlert('error','Invalid input','Invalid Test start time');
     } else if(this.state.endTime && this.state.resultTime && this.state.endTime.getTime() >= this.state.resultTime.getTime()) {
       this.sendAlert('error','Invalid input','Invalid Test result time');
     } else if(this.state.endTime && this.state.startTime && (this.state.endTime.getTime() - this.state.startTime.getTime() - dur) <= 0) {
@@ -325,27 +305,6 @@ class CreateTestForm extends React.Component {
             </React.Fragment>
           );
         })()}
-        <br/>
-        <DateTimePicker
-          inputVariant='outlined'
-          color="primary"
-          className={this.props.classes.optionInput}
-          label="Registration Start Time"
-          format="dd/MM/yyyy hh:mm a"
-          value={this.state.regStartTime}
-          onChange={(date)=>(this.regStartTimeInputHandler(date))}
-          clearable
-        />
-        <DateTimePicker
-          inputVariant='outlined'
-          color="primary"
-          className={this.props.classes.optionInput}
-          label="Registration End Time"
-          format="dd/MM/yyyy hh:mm a"
-          value={this.state.regEndTime}
-          onChange={(date)=>(this.regEndTimeInputHandler(date))}
-          clearable
-        />
         <br/>
         <DateTimePicker
           inputVariant='outlined'
