@@ -101,7 +101,7 @@ const getResultMainDetailsByTestId = async (req, res, next) => {
     let subjectIds = [...(test.subjects || [])];
     if (test.targetSubject) subjectIds.push(test.targetSubject);
     const subjects = await subjectModel.find({_id:{$in:subjectIds}},{name:1});
-    const subs = subjects.map(sub => sub.name).join(', ');
+    const subs = testService.formatSubjectNames(subjects, test.targetClass).join(', ');
 
     let studentRank = null;
     let leaderboard = [];

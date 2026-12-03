@@ -6,6 +6,59 @@ const classModel = require('../models/class');
 const subjectModel = require('../models/subject');
 const { uploadFile, deleteFile } = require('./cloudinary');
 
+/**
+ * Resolve clean, deduplicated subject display names from populated or queried subject docs.
+ * Normalizes Math/Maths -> Mathematics (and Bio -> Biology) when duplicates exist or for JEE/NEET classes.
+ */
+var formatSubjectNames = (subjectDocs, targetClass) => {
+  if (!Array.isArray(subjectDocs) || subjectDocs.length === 0) return [];
+
+  const classExamType = ((targetClass && (targetClass.examType || targetClass.name)) || '').toLowerCase();
+  const isJee = classExamType.includes('jee');
+  const isNeet = classExamType.includes('neet');
+
+  const rawNames = subjectDocs
+    .map(s => (s && (s.name || s.subject) ? String(s.name || s.subject).trim() : ''))
+    .filter(Boolean);
+
+  const hasExplicitMathematics = rawNames.some(n => n.toLowerCase() === 'mathematics');
+  const hasExplicitBiology = rawNames.some(n => n.toLowerCase() === 'biology');
+
+  const seen = new Set();
+  const normalized = [];
+
+  for (const name of rawNames) {
+    const lower = name.toLowerCase();
+    let display = name;
+    if ((isJee || hasExplicitMathematics) && (lower === 'math' || lower === 'maths' || lower === 'mathematics')) {
+      display = 'Mathematics';
+    } else if ((isNeet || hasExplicitBiology) && (lower === 'bio' || lower === 'biology')) {
+      display = 'Biology';
+    }
+    const key = display.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      normalized.push(display);
+    }
+  }
+
+  if (isJee || isNeet) {
+    const order = isJee
+      ? ['physics', 'chemistry', 'mathematics']
+      : ['physics', 'chemistry', 'biology'];
+    normalized.sort((a, b) => {
+      const ia = order.indexOf(a.toLowerCase());
+      const ib = order.indexOf(b.toLowerCase());
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return 0;
+    });
+  }
+
+  return normalized;
+};
+
 var getTestStatus = (test) => {
   if(test.status === 'CANCELLED')
     return test.status;
@@ -489,7 +542,7 @@ var getTestDetailsFromId = async (req,res,next) => {
   }
 
   try {
-    const test = await testModel.findById(req.body.testid);
+    const test = await testModel.findById(req.body.testid).populate('targetClass', 'name examType');
     if(test) {
       var correctStatus = getTestStatus(test);
       if(correctStatus !== test.status) {
@@ -541,6 +594,10 @@ var getTestDetailsFromId = async (req,res,next) => {
           }
         });
       } else {
+        const subjectDocs = (test.subjects && test.subjects.length > 0)
+          ? await subjectModel.find({ _id: { $in: test.subjects } }, { name: 1 })
+          : [];
+        const subjectNames = formatSubjectNames(subjectDocs, test.targetClass);
         return res.json({
           success : true,
           test : {
@@ -555,6 +612,7 @@ var getTestDetailsFromId = async (req,res,next) => {
             maxmarks : test.maxmarks,
             duration : test.duration,
             subjects : test.subjects,
+            subjectNames : subjectNames,
             queTypes : test.queTypes
           }
         });
@@ -1377,6 +1435,7 @@ module.exports = {
   getUpcomingTestforStudent,
   getTestDetailsFromId,
   getTestStatus,
+  formatSubjectNames,
   updateStatus,
   getTestQuestionsForTeacher,
   deleteTest,

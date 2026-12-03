@@ -297,7 +297,7 @@ class CreateTestForm extends React.Component {
 
           return (
             <React.Fragment>
-              {currentClass.name !== 'JEE-Mains' && currentClass.name !== 'NEET' && (
+              {currentClass.examType !== 'JEE-Mains' && currentClass.examType !== 'NEET' && currentClass.name !== 'JEE-Mains' && currentClass.name !== 'NEET' && (
                 <React.Fragment>
                   <FormLabel className={this.props.classes.optionInput} >Subjects</FormLabel>
                   <FormGroup className={this.props.classes.inputfield}>

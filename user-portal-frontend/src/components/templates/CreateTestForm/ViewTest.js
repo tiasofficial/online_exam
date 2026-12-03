@@ -76,6 +76,7 @@ class ViewTest extends React.Component {
     this.state = {
       title :this.props.testDetails.test.title,
       subjects : this.props.testDetails.test.subjects,
+      subjectNames : this.props.testDetails.test.subjectNames || null,
       maxmarks : this.props.testDetails.test.maxmarks,
       queTypes : this.props.testDetails.test.queTypes,
       startTime: new Date(this.props.testDetails.test.startTime).toLocaleString(),
@@ -113,6 +114,7 @@ class ViewTest extends React.Component {
       this.setState({
         title: test.title,
         subjects: test.subjects,
+        subjectNames: test.subjectNames || null,
         maxmarks: test.maxmarks,
         queTypes: test.queTypes,
         startTime: new Date(test.startTime).toLocaleString(),
@@ -283,9 +285,12 @@ class ViewTest extends React.Component {
         <div className={this.props.classes.field}>
           <div className={this.props.classes.fieldkey}>Subjects</div>
           <div className={this.props.classes.fieldvalue}>
-          {(this.props.subjectDetails.list || []).map((sub)=>(
-            this.findInArraySubname(this.state.subjects,sub)
-          ))}
+            {Array.isArray(this.state.subjectNames) && this.state.subjectNames.length > 0
+              ? this.state.subjectNames.join(', ')
+              : (this.props.subjectDetails.list || [])
+                  .filter(sub => this.findInArray(this.state.subjects, sub.id))
+                  .map(sub => sub.subject)
+                  .join(', ')}
           </div>  
         </div>
         <div className={this.props.classes.field}>

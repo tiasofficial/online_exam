@@ -35,6 +35,43 @@ var seedClasses = async (req, res, next) => {
   }
 }
 
+const SUBJECT_ALIASES = {
+  mathematics: ['Mathematics', 'Maths', 'Math'],
+  biology: ['Biology', 'Bio']
+};
+
+async function ensureDefaultClassSubjects(cls, defaultNames, orgId) {
+  let updated = false;
+  for (const sName of defaultNames) {
+    const aliases = SUBJECT_ALIASES[sName.toLowerCase()] || [sName];
+    const hasSubj = cls.subjects && cls.subjects.some(s => {
+      const existingName = (s && s.name) ? s.name.trim().toLowerCase() : '';
+      return aliases.some(a => a.toLowerCase() === existingName);
+    });
+    if (!hasSubj) {
+      const regex = new RegExp('^\\s*(' + aliases.join('|') + ')\\s*$', 'i');
+      // Prefer the organization's own subject first; fall back to global (null orgId) only if absent
+      let found = orgId
+        ? await subjectModel.findOne({ name: { $regex: new RegExp('^\\s*' + sName + '\\s*$', 'i') }, organizationId: orgId })
+        : null;
+      if (!found && orgId) {
+        found = await subjectModel.findOne({ name: { $regex: regex }, organizationId: orgId });
+      }
+      if (!found) {
+        found = await subjectModel.findOne({ name: { $regex: new RegExp('^\\s*' + sName + '\\s*$', 'i') }, organizationId: null });
+      }
+      if (!found) {
+        found = await subjectModel.create({ name: sName, status: true, organizationId: orgId || undefined });
+      }
+      if (found) {
+        await classModel.findByIdAndUpdate(cls._id, { $addToSet: { subjects: found._id } });
+        updated = true;
+      }
+    }
+  }
+  return updated;
+}
+
 var getAllClasses = async (req, res, next) => {
   if(!req.user || req.user.usertype != 'TEACHER') {
     return res.status(401).json({ success: false, message: "Permissions not granted!" });
@@ -65,34 +102,12 @@ var getAllClasses = async (req, res, next) => {
     let subjectsUpdated = false;
     for (const cls of classes) {
       if (cls.examType === 'JEE-Mains' || cls.name === 'JEE-Mains') {
-        const defaultNames = ['Physics', 'Chemistry', 'Mathematics'];
-        for (const sName of defaultNames) {
-          const hasSubj = cls.subjects && cls.subjects.some(s => s && s.name && s.name.toLowerCase() === sName.toLowerCase());
-          if (!hasSubj) {
-            let found = await subjectModel.findOne({ name: { $regex: new RegExp('^\\s*' + sName + '\\s*$', 'i') } });
-            if (!found) {
-              found = await subjectModel.create({ name: sName, status: true, organizationId: orgId || undefined });
-            }
-            if (found) {
-              await classModel.findByIdAndUpdate(cls._id, { $addToSet: { subjects: found._id } });
-              subjectsUpdated = true;
-            }
-          }
+        if (await ensureDefaultClassSubjects(cls, ['Physics', 'Chemistry', 'Mathematics'], orgId)) {
+          subjectsUpdated = true;
         }
       } else if (cls.examType === 'NEET' || cls.name === 'NEET') {
-        const defaultNames = ['Physics', 'Chemistry', 'Biology'];
-        for (const sName of defaultNames) {
-          const hasSubj = cls.subjects && cls.subjects.some(s => s && s.name && s.name.toLowerCase() === sName.toLowerCase());
-          if (!hasSubj) {
-            let found = await subjectModel.findOne({ name: { $regex: new RegExp('^\\s*' + sName + '\\s*$', 'i') } });
-            if (!found) {
-              found = await subjectModel.create({ name: sName, status: true, organizationId: orgId || undefined });
-            }
-            if (found) {
-              await classModel.findByIdAndUpdate(cls._id, { $addToSet: { subjects: found._id } });
-              subjectsUpdated = true;
-            }
-          }
+        if (await ensureDefaultClassSubjects(cls, ['Physics', 'Chemistry', 'Biology'], orgId)) {
+          subjectsUpdated = true;
         }
       }
     }
