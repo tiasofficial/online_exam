@@ -3,6 +3,7 @@ const questionModel = require('../models/question');
 var testModel = require('../models/test');
 const testRegistrationModel = require('../models/testRegistration');
 const classModel = require('../models/class');
+const { scoreAnswer } = require('./examScoring');
 
 var getTestStatus = (test) => {
   if(test.status === 'CANCELLED')
@@ -50,7 +51,7 @@ var getIndex = (questionDetail,questionids) => {
   return -1;
 }
 
-var calculateMarks = async(questionids, answers, ansid) => {
+var calculateMarks = async(questionids, answers, ansid, examFormat) => {
   var marks = 0;
   var questionDetails = await questionModel.find({_id:{$in:questionids}})
   .catch(err => {
@@ -62,63 +63,8 @@ var calculateMarks = async(questionids, answers, ansid) => {
   }
   for(var i in questionDetails) {
     var index = getIndex(questionDetails[i],questionids);
-    if(index!=-1 && answers[index]!=null) {
-      let qType = questionDetails[i].questionType || 'SINGLE';
-      let qMarks = questionDetails[i].marks;
-      
-      let isAttempted = false;
-      let userAns = [];
-      
-      if (answers[index] != null) {
-        if (qType === 'MULTIPLE') {
-          let rawAns = Array.isArray(answers[index]) ? answers[index] : (typeof answers[index] === 'string' && answers[index] !== '' ? answers[index].split(',') : [answers[index]]);
-          userAns = rawAns.map(a => a != null ? a.toString().trim() : '').filter(a => a !== '');
-          isAttempted = userAns.length > 0;
-        } else if (qType === 'NUMERICAL') {
-          isAttempted = answers[index].toString().trim() !== '';
-        } else {
-          // SINGLE_CHOICE
-          isAttempted = answers[index].toString().trim() !== '';
-        }
-      }
-
-      if (isAttempted) {
-        if (qType === 'NUMERICAL') {
-          let userAnsNum = parseFloat(answers[index]);
-          let actualAnsNum = parseFloat(questionDetails[i].answer);
-          if (!isNaN(userAnsNum) && !isNaN(actualAnsNum)) {
-            if (userAnsNum.toFixed(2) === actualAnsNum.toFixed(2)) {
-              marks += qMarks;
-            } else {
-              marks -= 1;
-            }
-          }
-        } else if (qType === 'MULTIPLE') {
-          let actualAns = Array.isArray(questionDetails[i].answer) ? questionDetails[i].answer : (typeof questionDetails[i].answer === 'string' && questionDetails[i].answer !== '' ? questionDetails[i].answer.split(',') : [questionDetails[i].answer]);
-          actualAns = actualAns.map(a => a != null ? a.toString().trim() : '');
-          
-          let correctCount = 0;
-          let incorrectCount = 0;
-          userAns.forEach(a => {
-            if (actualAns.includes(a)) correctCount++;
-            else incorrectCount++;
-          });
-          
-          if (incorrectCount === 0 && correctCount > 0) {
-            // Partial marking
-            marks += (correctCount / actualAns.length) * qMarks;
-          } else if (incorrectCount > 0) {
-            marks -= 1; // Negative mark for wrong selection
-          }
-        } else {
-          // SINGLE_CHOICE
-          if(questionDetails[i].answer.toString().trim() === answers[index].toString().trim()) {
-            marks += qMarks;
-          } else {
-            marks -= 1;
-          }
-        }
-      }
+    if(index !== -1) {
+      marks += scoreAnswer(questionDetails[i], answers[index], Number(index), examFormat).marks;
     }
   }
 
@@ -217,7 +163,7 @@ var startTestForStudent = async(req,res,next)=> {
                   answersheetModel.findByIdAndUpdate(answersheets[0]._id, {completed: true})
                   .then(()=>{
                     console.log("answer sheet marked compeleted for test "+test._id+" user "+creator._id);
-                    calculateMarks(test.questions,answersheets[0].answers, answersheets[0]._id);
+                    calculateMarks(test.questions,answersheets[0].answers, answersheets[0]._id, test.examFormat || test.targetClass?.examType);
                   })
                   .catch((err)=>{
                     console.log(err);
@@ -444,7 +390,7 @@ var saveAnswer = async(req,res,next) => {
           testDone : true,
           message : "answers updated"
         })
-        calculateMarks(test.questions, req.body.answers, req.body.answersheetid);
+        calculateMarks(test.questions, req.body.answers, req.body.answersheetid, test.examFormat || test.targetClass?.examType);
       }).catch((err)=>{
         console.log(err);
         console.log("could not update answers and complete test");
@@ -529,7 +475,7 @@ const saveAnswerandEndTest = async(req,res,next)=> {
           success : true,
           message : "Test is completed"
         })
-        calculateMarks(test.questions,  req.body.answers, answersheet._id);
+        calculateMarks(test.questions,  req.body.answers, answersheet._id, test.examFormat || test.targetClass?.examType);
       })
       .catch((err)=>{
         console.log(err);
@@ -545,7 +491,7 @@ const saveAnswerandEndTest = async(req,res,next)=> {
           success : true,
           message : "Test is completed"
         })
-        calculateMarks(test.questions,  req.body.answers, answersheet._id);
+        calculateMarks(test.questions,  req.body.answers, answersheet._id, test.examFormat || test.targetClass?.examType);
       }).catch((err)=>{
         console.log(err);
         console.log("could not update answers and complete test");

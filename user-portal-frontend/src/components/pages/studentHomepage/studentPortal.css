@@ -1,0 +1,338 @@
+.student-portal {
+  --portal-ink: #172554;
+  --portal-muted: #64748b;
+  --portal-line: rgba(255, 255, 255, .72);
+  --portal-glass: rgba(255, 255, 255, .58);
+  min-height: 100vh;
+  color: var(--portal-ink);
+  background:
+    radial-gradient(ellipse at 5% 8%, rgba(125, 211, 252, .38), transparent 34%),
+    radial-gradient(ellipse at 93% 12%, rgba(196, 181, 253, .36), transparent 33%),
+    radial-gradient(ellipse at 70% 90%, rgba(167, 243, 208, .22), transparent 34%),
+    linear-gradient(145deg, #edf8ff 0%, #f5f3ff 54%, #f3f8ff 100%);
+  background-attachment: fixed;
+}
+
+.student-portal .student-appbar {
+  height: 72px !important;
+  color: #fff;
+  background: linear-gradient(110deg, rgba(30, 64, 175, .88), rgba(91, 33, 182, .82)) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, .34);
+  box-shadow: 0 12px 32px rgba(49, 46, 129, .16);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.student-portal .student-toolbar {
+  min-height: 72px;
+  padding: 0 28px;
+  gap: 14px;
+}
+
+.student-portal .student-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.student-portal .student-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 1px solid rgba(255, 255, 255, .56);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .2);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .32);
+  font-weight: 900;
+  letter-spacing: -.06em;
+}
+
+.student-portal .student-brand-title {
+  overflow: hidden;
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: -.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-portal .student-greeting {
+  margin-left: auto;
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  color: rgba(255, 255, 255, .94);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.student-portal .student-menu-button {
+  display: none;
+  margin-left: auto;
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .12);
+}
+
+.student-portal .student-body {
+  display: flex;
+  min-height: calc(100vh - 72px);
+}
+
+.student-portal .student-toolbar-spacer { height: 72px; flex: 0 0 72px; }
+
+.student-portal .student-nav {
+  width: 252px;
+  flex: 0 0 252px;
+}
+
+.student-portal .student-drawer-paper {
+  top: 72px !important;
+  width: 252px;
+  height: calc(100% - 72px) !important;
+  padding: 20px 14px 16px;
+  border: 0 !important;
+  border-right: 1px solid rgba(255, 255, 255, .68) !important;
+  background: rgba(255, 255, 255, .34) !important;
+  box-shadow: 12px 0 40px rgba(49, 46, 129, .06) !important;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+/* Temporary MUI drawers are portalled outside the portal root. */
+.student-drawer-paper {
+  top: 72px !important;
+  width: 252px;
+  height: calc(100% - 72px) !important;
+  padding: 20px 14px 16px;
+  border: 0 !important;
+  border-right: 1px solid rgba(255, 255, 255, .68) !important;
+  background: rgba(245, 247, 255, .86) !important;
+  box-shadow: 12px 0 40px rgba(49, 46, 129, .10) !important;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.student-portal .student-nav-list,
+.student-drawer-paper .student-nav-list {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.student-portal .student-nav-item,
+.student-drawer-paper .student-nav-item {
+  min-height: 48px;
+  padding: 0 14px !important;
+  border: 1px solid transparent;
+  border-radius: 15px !important;
+  color: #475569;
+  transition: .18s ease;
+}
+
+.student-portal .student-nav-item:hover,
+.student-drawer-paper .student-nav-item:hover {
+  border-color: rgba(255, 255, 255, .86);
+  background: rgba(255, 255, 255, .58);
+  transform: translateX(2px);
+}
+
+.student-portal .student-nav-item.Mui-selected,
+.student-drawer-paper .student-nav-item.Mui-selected {
+  border-color: rgba(255, 255, 255, .9);
+  background: linear-gradient(110deg, rgba(255, 255, 255, .82), rgba(224, 231, 255, .68));
+  box-shadow: 0 8px 22px rgba(79, 70, 229, .10), inset 3px 0 #6366f1;
+  color: #312e81;
+  font-weight: 700;
+}
+
+.student-portal .student-nav-item .MuiListItemText-primary,
+.student-drawer-paper .student-nav-item .MuiListItemText-primary {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.student-portal .student-nav-item .MuiListItemIcon-root,
+.student-drawer-paper .student-nav-item .MuiListItemIcon-root {
+  min-width: 38px;
+  color: #64748b;
+}
+
+.student-portal .student-nav-item.Mui-selected .MuiListItemIcon-root,
+.student-drawer-paper .student-nav-item.Mui-selected .MuiListItemIcon-root { color: #4f46e5; }
+.student-portal .student-nav-item .MuiButton-root,
+.student-drawer-paper .student-nav-item .MuiButton-root { width: 100%; }
+
+.student-portal .student-nav-spacer,
+.student-drawer-paper .student-nav-spacer { flex: 1; }
+
+.student-portal .student-content {
+  width: calc(100% - 252px);
+  min-width: 0;
+  flex: 1;
+  padding: 30px clamp(18px, 3vw, 44px) 48px;
+}
+
+.student-portal .student-content > .MuiBox-root {
+  min-height: 100%;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.student-portal .student-register-content {
+  display: flex;
+  min-height: calc(100vh - 72px);
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(28px, 7vh, 72px) 18px 48px;
+}
+
+.student-portal [class*="formClass"] {
+  width: min(100%, 480px) !important;
+  padding: clamp(22px, 5vw, 38px) !important;
+  border: 1px solid rgba(255, 255, 255, .84) !important;
+  border-radius: 24px !important;
+  background: rgba(255, 255, 255, .60) !important;
+  box-shadow: 0 24px 60px rgba(49, 46, 129, .12), inset 0 1px rgba(255, 255, 255, .72) !important;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.student-portal .student-content > .MuiPaper-root,
+.student-portal .MuiPaper-root,
+.student-portal .MuiCard-root {
+  border: 1px solid var(--portal-line) !important;
+  border-radius: 20px !important;
+  background: var(--portal-glass) !important;
+  box-shadow: 0 18px 50px rgba(49, 46, 129, .08), inset 0 1px rgba(255, 255, 255, .55) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.student-portal .MuiButton-root {
+  min-height: 38px;
+  border-radius: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+
+.student-portal .MuiButton-containedPrimary,
+.student-portal .MuiButton-containedSecondary {
+  box-shadow: 0 8px 18px rgba(79, 70, 229, .20);
+}
+
+.student-portal .MuiButton-root:hover { transform: translateY(-1px); }
+
+.student-portal .MuiTableContainer-root { overflow-x: auto; }
+.student-portal .MuiTable-root { min-width: 680px; }
+.student-portal .MuiTableHead-root { background: rgba(99, 102, 241, .12) !important; }
+.student-portal .MuiTableCell-head { color: #3730a3 !important; font-weight: 800 !important; }
+.student-portal .MuiTableCell-root { border-bottom-color: rgba(148, 163, 184, .2) !important; }
+.student-portal .MuiTableRow-root:hover { background: rgba(255, 255, 255, .34); }
+
+.student-portal [class*="tableBorder"] {
+  border: 1px solid rgba(255, 255, 255, .76) !important;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, .32) !important;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .45);
+}
+
+.student-portal [class*="card"],
+.student-portal [class*="detailCard"],
+.student-portal [class*="subjectCard"] {
+  border-color: rgba(255, 255, 255, .86) !important;
+  background: rgba(255, 255, 255, .60) !important;
+  box-shadow: 0 12px 30px rgba(49, 46, 129, .07) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.student-portal [class*="tableHeader"] {
+  background: rgba(79, 70, 229, .86) !important;
+  color: #fff !important;
+}
+
+.student-portal [class*="resultHeader"],
+.student-portal [class*="detailHeader"] {
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(110deg, rgba(67, 56, 202, .88), rgba(14, 165, 233, .78)) !important;
+  backdrop-filter: blur(18px);
+}
+
+.student-portal [class*="section"] {
+  border-color: rgba(255, 255, 255, .76) !important;
+  background: rgba(255, 255, 255, .48) !important;
+  box-shadow: 0 18px 48px rgba(49, 46, 129, .075) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.student-portal [class*="headerBox"] { border-bottom-color: rgba(99, 102, 241, .16) !important; }
+.student-portal [class*="title"] { color: #172554; }
+.student-portal [class*="subtitle"] { color: #64748b; }
+.student-portal .MuiInputBase-root { border-radius: 12px; background: rgba(255, 255, 255, .46); }
+.student-portal .MuiOutlinedInput-notchedOutline { border-color: rgba(100, 116, 139, .28); }
+.student-portal .MuiChip-root { border-radius: 10px; font-weight: 700; }
+
+.student-portal .student-footer {
+  padding: 16px 24px;
+  border-top: 1px solid rgba(255, 255, 255, .75);
+  background: rgba(255, 255, 255, .36);
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.student-portal .student-footer a { color: #4f46e5 !important; font-weight: 700; }
+
+@media (max-width: 959px) {
+  .student-portal .student-appbar { height: 64px !important; }
+  .student-portal .student-toolbar { min-height: 64px; padding: 0 18px; }
+  .student-portal .student-body { min-height: calc(100vh - 64px); }
+  .student-portal .student-toolbar-spacer { height: 64px; flex-basis: 64px; }
+  .student-portal .student-menu-button { display: inline-flex; }
+  .student-portal .student-nav { width: 0; flex: 0 0 0; }
+  .student-drawer-paper {
+    top: 64px !important;
+    width: min(300px, 86vw);
+    height: calc(100% - 64px) !important;
+    border-radius: 0 22px 0 0;
+    background: rgba(245, 247, 255, .84) !important;
+  }
+  .student-portal .student-content { width: 100%; padding: 22px 20px 36px; }
+  .student-portal .student-register-content { min-height: calc(100vh - 64px); }
+}
+
+@media (max-width: 599px) {
+  .student-portal .student-appbar { height: 58px !important; }
+  .student-portal .student-toolbar { min-height: 58px; padding: 0 12px; gap: 9px; }
+  .student-portal .student-brand-mark { width: 34px; height: 34px; flex-basis: 34px; border-radius: 11px; }
+  .student-portal .student-brand-title { font-size: 1.08rem; }
+  .student-portal .student-body { min-height: calc(100vh - 58px); }
+  .student-portal .student-toolbar-spacer { height: 58px; flex-basis: 58px; }
+  .student-drawer-paper { top: 58px !important; height: calc(100% - 58px) !important; }
+  .student-portal .student-content { padding: 14px 12px 28px; }
+  .student-portal .student-register-content { min-height: calc(100vh - 58px); padding: 26px 12px; }
+  .student-portal .MuiPaper-root,
+  .student-portal .MuiCard-root { border-radius: 16px !important; }
+  .student-portal [class*="section"] { margin: 16px 0 20px !important; padding: 16px !important; }
+  .student-portal [class*="tableBorder"] { padding: 10px !important; border-radius: 16px; }
+  .student-portal [class*="desktopTable"] { display: none !important; }
+  .student-portal [class*="mobileCards"] { display: block !important; }
+  .student-portal [class*="actionArea"] { flex-direction: column; }
+  .student-portal .MuiDialog-paper { width: calc(100% - 24px); margin: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-portal *, .student-portal *::before, .student-portal *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}

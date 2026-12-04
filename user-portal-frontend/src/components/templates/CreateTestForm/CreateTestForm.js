@@ -197,7 +197,7 @@ class CreateTestForm extends React.Component {
     if (this.state.isSubmitting) return;
     var dur = parseInt(this.state.duration) * 60 * 1000;
     const currentClass = this.props.classesData.find(c => c._id === this.state.targetClass);
-    const isFixedClass = currentClass && (currentClass.examType === 'JEE-Mains' || currentClass.examType === 'NEET');
+    const isFixedClass = currentClass && (currentClass.examType === 'JEE-Mains' || currentClass.examType === 'NEET' || (currentClass.examType || '').startsWith('JEE-Advanced-'));
 
     if(!isFixedClass && this.state.subjects.length<1) {
       this.sendAlert('error','Invalid input','select at least one subject');
@@ -219,7 +219,7 @@ class CreateTestForm extends React.Component {
          finalSubjects = currentClass.subjects.map(s => s._id);
       }
 
-      this.props.createTestAction({...this.state, subjects: finalSubjects, duration: dur/1000}, (testId) => {
+      this.props.createTestAction({...this.state, examFormat: currentClass.examType, subjects: finalSubjects, duration: dur/1000}, (testId) => {
         this.setState({ createdTestId: testId, setupStep: 1, isSubmitting: false, subjects: finalSubjects });
       });
     }
@@ -228,7 +228,7 @@ class CreateTestForm extends React.Component {
   render() {
     if (this.state.setupStep === 1 && this.state.createdTestId) {
       const currentClass = this.props.classesData.find(c => c._id === this.state.targetClass);
-      const isFixed = currentClass && (currentClass.examType === 'JEE-Mains' || currentClass.examType === 'NEET');
+      const isFixed = currentClass && (currentClass.examType === 'JEE-Mains' || currentClass.examType === 'NEET' || (currentClass.examType || '').startsWith('JEE-Advanced-'));
       return <PaperSetup testId={this.state.createdTestId} targetSubject={isFixed ? null : (this.state.subjects && this.state.subjects[0])} targetClassName={currentClass ? (currentClass.examType || currentClass.name) : null} onFinish={() => this.setState({ setupStep: 2 })} />;
     }
 
@@ -277,7 +277,7 @@ class CreateTestForm extends React.Component {
 
           return (
             <React.Fragment>
-              {currentClass.examType !== 'JEE-Mains' && currentClass.examType !== 'NEET' && currentClass.name !== 'JEE-Mains' && currentClass.name !== 'NEET' && (
+              {currentClass.examType !== 'JEE-Mains' && currentClass.examType !== 'NEET' && !(currentClass.examType || '').startsWith('JEE-Advanced-') && currentClass.name !== 'JEE-Mains' && currentClass.name !== 'NEET' && (
                 <React.Fragment>
                   <FormLabel className={this.props.classes.optionInput} >Subjects</FormLabel>
                   <FormGroup className={this.props.classes.inputfield}>

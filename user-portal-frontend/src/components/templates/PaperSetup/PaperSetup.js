@@ -134,6 +134,8 @@ class PaperSetup extends Component {
       rulesDialogOpen: false,
       hasShownRules: false,
       targetClassName: props.targetClassName || null,
+      targetClassSubjects: [],
+      selectedAdvancedSubject: '',
       submitting: false,
 
       // Navigation & Editing state
@@ -145,7 +147,7 @@ class PaperSetup extends Component {
 
   componentDidMount() {
     this.fetchTestDetails();
-    if (!this.props.hideFinishButton && (this.state.targetClassName === 'JEE-Mains' || this.state.targetClassName === 'NEET')) {
+    if (!this.props.hideFinishButton && this.isFixedExam()) {
       this.setState({ rulesDialogOpen: true, hasShownRules: true });
     }
   }
@@ -158,13 +160,15 @@ class PaperSetup extends Component {
       if (qResponse.data.success) {
         const questions = qResponse.data.questions || [];
         const targetClassName = qResponse.data.targetClassName || this.props.targetClassName;
+        const targetClassSubjects = qResponse.data.targetClassSubjects || [];
         this.setState({ 
           questions: questions,
           targetClassName: targetClassName,
+          targetClassSubjects,
           selectedQIndex: questions.length
         }, () => {
           this.loadFormForIndex(this.state.selectedQIndex);
-          if (!this.props.hideFinishButton && !this.state.hasShownRules && (targetClassName === 'JEE-Mains' || targetClassName === 'NEET')) {
+          if (!this.props.hideFinishButton && !this.state.hasShownRules && this.isFixedExam(targetClassName)) {
             this.setState({ rulesDialogOpen: true, hasShownRules: true });
           }
         });
@@ -174,9 +178,30 @@ class PaperSetup extends Component {
     }
   }
 
+  isFixedExam = (name = this.state.targetClassName) => ['JEE-Mains', 'NEET', 'JEE-Advanced-Paper-1', 'JEE-Advanced-Paper-2'].includes(name);
+  isAdvancedExam = () => (this.state.targetClassName || '').startsWith('JEE-Advanced-');
+  handleFinishSetup = () => {
+    const requiredQuestions = this.getTotalExamQuestionsCount();
+    if (this.isAdvancedExam() && this.state.questions.length !== requiredQuestions) {
+      this.props.setAlert({ isAlert: true, type: 'error', title: 'Paper is incomplete', message: `Add all ${requiredQuestions} questions before finishing this JEE Advanced paper.` });
+      return;
+    }
+    if (this.props.onFinish) this.props.onFinish();
+  }
+
+  getAdvancedSection = (index) => {
+    const p1 = this.state.targetClassName === 'JEE-Advanced-Paper-1';
+    const p2 = this.state.targetClassName === 'JEE-Advanced-Paper-2';
+    if (p1) return index < 4 ? { type: 'SINGLE', marks: 3 } : index < 8 ? { type: 'MULTIPLE', marks: 4 } : index < 12 ? { type: 'NUMERICAL', marks: 4 } : index < 16 ? { type: 'SINGLE', marks: 4 } : null;
+    if (p2) return index < 4 ? { type: 'SINGLE', marks: 3 } : index < 9 ? { type: 'MULTIPLE', marks: 4 } : index < 14 ? { type: 'NUMERICAL', marks: 4 } : index < 18 ? { type: 'NUMERICAL', marks: 2 } : null;
+    return null;
+  }
+
   getTotalExamQuestionsCount = () => {
     if (this.state.targetClassName === 'JEE-Mains') return 75;
     if (this.state.targetClassName === 'NEET') return 180;
+    if (this.state.targetClassName === 'JEE-Advanced-Paper-1') return 16;
+    if (this.state.targetClassName === 'JEE-Advanced-Paper-2') return 18;
     return Math.max(this.state.questions.length + 5, 20);
   }
 
@@ -194,6 +219,8 @@ class PaperSetup extends Component {
   }
 
   getExpectedQTypeForIndex = (index) => {
+    const advanced = this.getAdvancedSection(index);
+    if (advanced) return advanced.type;
     if (this.state.targetClassName === 'JEE-Mains') {
       if ((index >= 20 && index < 25) || (index >= 45 && index < 50) || (index >= 70 && index < 75)) {
         return 'NUMERICAL';
@@ -213,6 +240,7 @@ class PaperSetup extends Component {
       const opts = existingQ.options || [' ', '  ', '   ', '    '];
       this.setState({
         selectedQIndex: index,
+        selectedAdvancedSubject: existingQ.subjectName || '',
         editingQuestionId: existingQ._id,
         body: existingQ.body || '',
         bodyImage: null,
@@ -224,7 +252,9 @@ class PaperSetup extends Component {
         optImg3: null,
         option4: opts[3] || '    ',
         optImg4: null,
-        answer: existingQ.answer || ' ',
+        answer: existingQ.questionType === 'MULTIPLE'
+          ? (Array.isArray(existingQ.answer) ? existingQ.answer : (existingQ.answer || '').split(',').map(value => value.trim()).filter(Boolean))
+          : (existingQ.answer || ' '),
         questionType: existingQ.questionType || 'SINGLE',
         marks: existingQ.marks || 4,
         isPyq: !!existingQ.isPyq,
@@ -238,6 +268,7 @@ class PaperSetup extends Component {
       const expectedType = this.getExpectedQTypeForIndex(index);
       this.setState({
         selectedQIndex: index,
+        selectedAdvancedSubject: '',
         editingQuestionId: null,
         body: '',
         bodyImage: null,
@@ -251,7 +282,7 @@ class PaperSetup extends Component {
         optImg4: null,
         answer: ' ',
         questionType: expectedType,
-        marks: (this.state.targetClassName === 'JEE-Mains' || this.state.targetClassName === 'NEET') ? 4 : 1,
+        marks: this.getAdvancedSection(index)?.marks || ((this.state.targetClassName === 'JEE-Mains' || this.state.targetClassName === 'NEET') ? 4 : 1),
         isPyq: false,
         pyqTag: '',
         explanation: '',
@@ -321,6 +352,10 @@ class PaperSetup extends Component {
 
   handleSaveQuestion = async (e) => {
     e.preventDefault();
+    if (this.isAdvancedExam() && !this.state.editingQuestionId && this.state.selectedQIndex !== this.state.questions.length) {
+      this.props.setAlert({ isAlert: true, type: 'error', title: 'Add questions in order', message: `Add Question ${this.state.questions.length + 1} before adding another section question.` });
+      return;
+    }
     if (!this.state.body && !this.state.bodyImage) {
       this.props.setAlert({ isAlert: true, type: 'error', title: 'Error', message: 'Question body or image is required' });
       return;
@@ -357,6 +392,10 @@ class PaperSetup extends Component {
       this.props.setAlert({ isAlert: true, type: 'error', title: 'Error', message: 'Please select or provide a correct answer.' });
       return;
     }
+    if (this.isAdvancedExam() && !this.state.selectedAdvancedSubject) {
+      this.props.setAlert({ isAlert: true, type: 'error', title: 'Question subject required', message: 'Choose Physics, Chemistry or Mathematics for this question.' });
+      return;
+    }
 
     const formData = new FormData();
     formData.append('testId', this.props.testId);
@@ -367,7 +406,10 @@ class PaperSetup extends Component {
     if (currentSubjectName) {
       formData.append('subjectName', currentSubjectName);
       formData.append('questionIndex', this.state.selectedQIndex);
+    } else if (this.isAdvancedExam() && this.state.selectedAdvancedSubject) {
+      formData.append('subjectName', this.state.selectedAdvancedSubject);
     }
+    if (this.isAdvancedExam()) formData.append('questionIndex', this.state.selectedQIndex);
     formData.append('body', this.state.body);
     formData.append('option1', this.state.option1);
     formData.append('option2', this.state.option2);
@@ -537,7 +579,7 @@ class PaperSetup extends Component {
   }
 
   render() {
-    const { classes, onFinish } = this.props;
+    const { classes } = this.props;
     const { selectedQIndex, editingQuestionId, targetClassName, questions } = this.state;
     const currentSubjectName = this.getSubjectForIndex(selectedQIndex);
 
@@ -550,7 +592,7 @@ class PaperSetup extends Component {
               Add and configure questions specifically for this exam.
             </Typography>
           </div>
-          {(targetClassName === 'JEE-Mains' || targetClassName === 'NEET') && (
+          {this.isFixedExam(targetClassName) && (
             <Button variant="outlined" color="primary" onClick={() => this.setState({ rulesDialogOpen: true })}>
               View Pattern & Rules
             </Button>
@@ -568,11 +610,32 @@ class PaperSetup extends Component {
                 Teacher Setup Guidance:
               </Typography>
               <Typography variant="body2" style={{ color: '#0c4a6e' }}>
-                You are adding questions for a <strong>{targetClassName}</strong> exam. Question types and marks (+4 / -1) are set automatically based on question index.
+                You are adding questions for <strong>{targetClassName}</strong>. Question type, section position and positive marks are preset by question number. Enter the official answer key and keep question order aligned with the section list below.
               </Typography>
             </div>
 
-            {targetClassName === 'JEE-Mains' ? (
+            {targetClassName === 'JEE-Advanced-Paper-1' || targetClassName === 'JEE-Advanced-Paper-2' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <Typography variant="h6" style={{ color: '#0f172a', fontWeight: 'bold' }}>{targetClassName === 'JEE-Advanced-Paper-1' ? 'JEE Advanced Paper 1 · 16 Questions · 60 Marks' : 'JEE Advanced Paper 2 · 18 Questions · 60 Marks'}</Typography>
+                <Typography variant="body2">Subjects are Physics, Chemistry and Mathematics. Assign each question to the right subject when adding it; section question types and marks are fixed by position.</Typography>
+                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
+                  <Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 1 · Q1–4 · Single choice · +3 correct / −1 incorrect / 0 unanswered</Typography>
+                  <Typography variant="body2">Select exactly one of four options.</Typography>
+                </div>
+                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
+                  <Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 2 · {targetClassName.endsWith('1') ? 'Q5–8' : 'Q5–9'} · Multiple select · +4 exact, +3/+2/+1 partial, −1 other attempted combinations, 0 unanswered</Typography>
+                  <Typography variant="body2">+3 when all four options are correct and exactly three are selected; +2 when at least three are correct and two correct options are selected; +1 when at least two are correct and one correct option is selected. Unanswered: 0. All other combinations: −1.</Typography>
+                </div>
+                {targetClassName.endsWith('1') ? <>
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 3 · Q9–12 · Numerical · +4 correct / 0 otherwise</Typography><Typography variant="body2">Accepted values are compared to two decimal places using the on-screen numeric keypad.</Typography></div>
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 4 · Q13–16 · Single choice · +4 correct / −1 incorrect / 0 unanswered</Typography><Typography variant="body2">The supplied paper describes match-list questions with four answer combinations.</Typography></div>
+                </> : <>
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 3 · Q10–14 · Numerical · +4 correct / 0 otherwise</Typography><Typography variant="body2">Use the on-screen numeric keypad; answers with more than two decimals are reduced to two decimal places.</Typography></div>
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 4 · Q15–18 · Numerical · +2 correct / 0 otherwise</Typography><Typography variant="body2">These are two shared-stem pairs. Use the on-screen numeric keypad; answers are evaluated to two decimal places.</Typography></div>
+                </>}
+                <Typography variant="caption" color="textSecondary">Source basis: supplied Paper 1 and Paper 2 scans. For Paper 2 Section 2, scoring follows the official JEE Advanced 2026 Paper 2 key because that page is missing from the supplied scan.</Typography>
+              </div>
+            ) : targetClassName === 'JEE-Mains' ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <Typography variant="h6" style={{ color: '#0f172a', fontWeight: 'bold' }}>JEE-Mains Pattern (75 Questions Total)</Typography>
                 <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 16px' }}>
@@ -639,6 +702,7 @@ class PaperSetup extends Component {
                   )}
                 </div>
                 <TextField fullWidth multiline rows={3} label="Question Text" name="body" value={this.state.body} onChange={this.handleInputChange} margin="normal" variant="outlined" placeholder="Type the question content..." />
+                {this.isAdvancedExam() && <FormControl variant="outlined" fullWidth required style={{ marginTop: 8 }}><InputLabel>Question Subject</InputLabel><Select value={this.state.selectedAdvancedSubject} onChange={e => this.setState({ selectedAdvancedSubject: e.target.value })} label="Question Subject" required><MenuItem value="Physics">Physics</MenuItem><MenuItem value="Chemistry">Chemistry</MenuItem><MenuItem value="Mathematics">Mathematics</MenuItem></Select></FormControl>}
                 {this.renderImageUpload('bodyImage', 'Question Image')}
               </div>
               
@@ -652,7 +716,7 @@ class PaperSetup extends Component {
                       value={this.state.questionType} 
                       onChange={(e) => this.setState({ questionType: e.target.value, answer: e.target.value === 'MULTIPLE' ? [] : '' })} 
                       label="Question Type"
-                      disabled={targetClassName === 'JEE-Mains' || targetClassName === 'NEET'}
+                      disabled={this.isFixedExam(targetClassName)}
                     >
                       <MenuItem value="SINGLE">Single Choice</MenuItem>
                       <MenuItem value="MULTIPLE">Multiple Choice</MenuItem>
@@ -668,7 +732,7 @@ class PaperSetup extends Component {
                     onChange={this.handleInputChange} 
                     variant="outlined" 
                     style={{ width: 120 }}
-                    disabled={targetClassName === 'JEE-Mains' || targetClassName === 'NEET'}
+                    disabled={this.isFixedExam(targetClassName)}
                   />
                 </div>
 
@@ -766,7 +830,7 @@ class PaperSetup extends Component {
                   <Button
                     variant="outlined"
                     color="secondary"
-                    onClick={onFinish}
+                    onClick={this.handleFinishSetup}
                     style={{ fontWeight: 'bold' }}
                   >
                     FINISH SETUP

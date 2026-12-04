@@ -26,10 +26,13 @@ const useStyles = (theme) => ({
       height: '100dvh',
     },
     overflow: 'hidden',
-    backgroundColor: '#fff',
+    background: 'radial-gradient(circle at 8% 0%, rgba(125,211,252,.32), transparent 34%), radial-gradient(circle at 95% 8%, rgba(196,181,253,.30), transparent 36%), linear-gradient(140deg, #e9f5ff 0%, #f5f3ff 48%, #f4fbff 100%)',
   },
   topBar: {
-    backgroundColor: '#3b5998',
+    background: 'linear-gradient(115deg, rgba(30,64,175,.82), rgba(67,56,202,.78))',
+    backdropFilter: 'blur(18px)',
+    WebkitBackdropFilter: 'blur(18px)',
+    borderBottom: '1px solid rgba(255,255,255,.28)',
     minHeight: '44px',
     padding: '0 14px',
     display: 'flex',
@@ -89,7 +92,9 @@ const useStyles = (theme) => ({
     }
   },
   subBar: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: 'rgba(255,255,255,.54)',
+    backdropFilter: 'blur(16px)',
+    WebkitBackdropFilter: 'blur(16px)',
     borderBottom: '1px solid #cbd5e1',
     padding: '6px 14px',
     display: 'flex',
@@ -168,8 +173,10 @@ const useStyles = (theme) => ({
   mobilePaletteBar: {
     display: 'none',
     alignItems: 'center',
-    backgroundColor: '#f1f5f9',
-    borderBottom: '1px solid #cbd5e1',
+    backgroundColor: 'rgba(255,255,255,.56)',
+    backdropFilter: 'blur(14px)',
+    WebkitBackdropFilter: 'blur(14px)',
+    borderBottom: '1px solid rgba(255,255,255,.78)',
     padding: '6px 8px',
     gap: '6px',
     flexShrink: 0,
@@ -242,7 +249,7 @@ const useStyles = (theme) => ({
     minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-    borderRight: '1px solid #ccc',
+    borderRight: '1px solid rgba(255,255,255,.75)',
     [theme.breakpoints.down('sm')]: {
       borderRight: 'none',
       width: '100%',
@@ -253,7 +260,9 @@ const useStyles = (theme) => ({
     flexShrink: 0,
     display: 'flex',
     flexDirection: 'column',
-    backgroundColor: '#f5f5f5',
+    backgroundColor: 'rgba(255,255,255,.42)',
+    backdropFilter: 'blur(18px)',
+    WebkitBackdropFilter: 'blur(18px)',
     minHeight: 0,
     [theme.breakpoints.up('lg')]: {
       width: '400px',
@@ -267,10 +276,19 @@ const useStyles = (theme) => ({
     minHeight: 0,
     overflowY: 'auto',
     overflowX: 'hidden',
+    margin: '14px',
+    border: '1px solid rgba(255,255,255,.82)',
+    borderRadius: '20px',
+    backgroundColor: 'rgba(255,255,255,.60)',
+    boxShadow: '0 18px 48px rgba(49,46,129,.10)',
+    backdropFilter: 'blur(18px)',
+    WebkitBackdropFilter: 'blur(18px)',
     padding: '20px 24px',
     WebkitOverflowScrolling: 'touch',
     [theme.breakpoints.down('sm')]: {
       padding: '14px 14px',
+      margin: '8px',
+      borderRadius: '16px',
     },
     [theme.breakpoints.down('xs')]: {
       padding: '12px 12px',
@@ -284,7 +302,9 @@ const useStyles = (theme) => ({
     gap: '10px',
     padding: '10px 20px',
     borderTop: '1px solid #cbd5e1',
-    backgroundColor: '#f8fafc',
+    backgroundColor: 'rgba(255,255,255,.66)',
+    backdropFilter: 'blur(14px)',
+    WebkitBackdropFilter: 'blur(14px)',
     flexShrink: 0,
     [theme.breakpoints.down('sm')]: {
       display: 'grid',
@@ -506,8 +526,8 @@ class TestPage extends React.Component {
     document.addEventListener("keydown", this.handleKeyDown);
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
 
-    const testClassName = this.props.taketest?.test?.class?.name;
-    if (testClassName === 'JEE-Mains' || testClassName === 'NEET') {
+    const testClassName = this.props.taketest?.test?.targetClass?.examType || this.props.taketest?.test?.class?.name;
+    if (['JEE-Mains', 'NEET', 'JEE-Advanced-Paper-1', 'JEE-Advanced-Paper-2'].includes(testClassName)) {
       this.setState({ rulesDialogOpen: true });
     }
   }
@@ -696,7 +716,9 @@ class TestPage extends React.Component {
     var timerTime = taketest.test.duration * 1000 - (Date.now() - Date.parse(taketest.answersheet.startTime));
     const targetClassName = (taketest.test?.class?.name || taketest.test?.targetClass?.name || taketest.test?.targetClassName || '').toLowerCase();
     const examType = (taketest.test?.targetClass?.examType || '').toLowerCase();
-    const isJee = targetClassName.includes('jee') || examType.includes('jee');
+    const format = taketest.test?.examFormat || examType;
+    const isJeeAdvanced = format.includes('advanced-paper-') || targetClassName.includes('jee advanced paper');
+    const isJee = !isJeeAdvanced && (targetClassName.includes('jee') || examType.includes('jee'));
     const isNeet = targetClassName.includes('neet') || examType.includes('neet');
     const answersArr = taketest.answersheet?.answers || [];
     const totalQuestions = answersArr.length;
@@ -704,7 +726,9 @@ class TestPage extends React.Component {
 
     let testSubject = taketest.test.title;
     let subjectTabs = null;
-    if (isJee) {
+    if (isJeeAdvanced) {
+      testSubject = 'JEE Advanced';
+    } else if (isJee) {
       if (this.state.curIndex < 25) testSubject = 'Physics';
       else if (this.state.curIndex < 50) testSubject = 'Chemistry';
       else testSubject = 'Mathematics';
@@ -1000,12 +1024,32 @@ class TestPage extends React.Component {
                                    this.props.taketest?.test?.targetClass?.name || 
                                    this.props.taketest?.test?.targetClassName || '').toLowerCase();
                 const examTypeStr = (this.props.taketest?.test?.targetClass?.examType || '').toLowerCase();
-                const isJeeModal = className.includes('jee') || examTypeStr.includes('jee');
+                const format = (this.props.taketest?.test?.examFormat || examTypeStr).toLowerCase();
+                const isJeeAdvancedModal = format.includes('advanced-paper-') || className.includes('jee advanced paper');
+                const isJeeModal = !isJeeAdvancedModal && (className.includes('jee') || examTypeStr.includes('jee'));
                 const isNeetModal = className.includes('neet') || examTypeStr.includes('neet');
                 const totalQ = this.props.taketest?.test?.questions?.length || 0;
                 const durationMins = (this.props.taketest?.test?.duration || 0) / 60;
 
-                if (isJeeModal) {
+                if (isJeeAdvancedModal) {
+                  const paper1 = format.includes('paper-1') || className.includes('paper 1');
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <Typography variant="h6" style={{ color: '#172554', fontWeight: 800 }}>JEE Advanced Paper {paper1 ? '1' : '2'} · Candidate instructions</Typography>
+                      <Typography variant="body2">Physics, Chemistry and Mathematics · 60 marks · {durationMins} minutes. Move between questions using the question palette. Use the on-screen numeric keypad for numerical answers and review the palette before submission.</Typography>
+                      <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)', border: '1px solid rgba(255,255,255,.9)' }}><strong>Section 1 · Q1–4:</strong> Single choice, +3 correct, −1 incorrect, 0 unanswered.</div>
+                      <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)', border: '1px solid rgba(255,255,255,.9)' }}><strong>Section 2 · {paper1 ? 'Q5–8' : 'Q5–9'}:</strong> +4 for all correct options; +3 when all four are correct and you select exactly three; +2 when at least three are correct and you select two correct options; +1 when at least two are correct and you select one correct option; 0 unanswered; −1 for all other combinations.</div>
+                      {paper1 ? <>
+                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Section 3 · Q9–12:</strong> Numerical, +4 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
+                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Section 4 · Q13–16:</strong> Match list, choose one listed combination; +4 correct, −1 incorrect and 0 unanswered.</div>
+                      </> : <>
+                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Section 3 · Q10–14:</strong> Numerical, +4 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
+                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Section 4 · Q15–18:</strong> Numerical, +2 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
+                      </>}
+                      <div style={{ padding: 14, borderRadius: 14, background: 'rgba(224,231,255,.72)' }}><strong>Submission:</strong> Your saved responses are submitted when the timer ends. You can submit earlier using the Submit button.</div>
+                    </div>
+                  );
+                } else if (isJeeModal) {
                   return (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                       <Typography variant="h6" style={{ color: '#0f172a', fontWeight: 'bold' }}>JEE-Mains Exam Pattern</Typography>

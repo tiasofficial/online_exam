@@ -3,6 +3,7 @@ const testModel = require("../models/test");
 const classModel = require("../models/class");
 const questionModel = require("../models/question");
 const subjectModel = require("../models/subject");
+const { scoreAnswer } = require('./examScoring');
 
 
 
@@ -125,51 +126,20 @@ const getStudentDashboardAnalytics = async (req, res, next) => {
         subjects[subName].questionCount += 1;
 
         let ans = answersheet.answers && answersheet.answers[i] ? answersheet.answers[i] : null;
-        let isAttempted = false;
-        let isCorrect = false;
-
-        if (ans != null) {
-          if (q && q.questionType === 'MULTIPLE') {
-            let rawAns = Array.isArray(ans) ? ans : (typeof ans === 'string' && ans !== '' ? ans.split(',') : [ans]);
-            let userAns = rawAns.map(a => a != null ? a.toString().trim() : '');
-            isAttempted = userAns.length > 0;
-            let actualAns = Array.isArray(q.answer) ? q.answer : (typeof q.answer === 'string' && q.answer !== '' ? q.answer.split(',') : [q.answer]);
-            actualAns = actualAns.map(a => a != null ? a.toString().trim() : '');
-            
-            let correctCount = 0;
-            let incorrectCount = 0;
-            userAns.forEach(a => {
-              if (actualAns.includes(a)) correctCount++;
-              else incorrectCount++;
-            });
-            
-            if (incorrectCount === 0 && correctCount === actualAns.length) {
-               isCorrect = true;
-            }
-          } else if (q && q.questionType === 'NUMERICAL') {
-            isAttempted = ans.toString().trim() !== '';
-            if (isAttempted) {
-               if (q.answer != null && parseFloat(ans).toFixed(2) === parseFloat(q.answer).toFixed(2)) isCorrect = true;
-            }
-          } else {
-            isAttempted = ans.toString().trim() !== '';
-            if (isAttempted && q && q.answer != null && q.answer.toString().trim() === ans.toString().trim()) {
-              isCorrect = true;
-            }
-          }
-        }
+        const answerScore = q ? scoreAnswer(q, ans, i, test.examFormat || test.targetClass?.examType) : { marks: 0, attempted: false, correct: false };
+        const isAttempted = answerScore.attempted;
+        const isCorrect = answerScore.correct;
 
         subjects[subName].totalPossibleMarks += marks;
         totalPossibleMarks += marks;
 
         if (isAttempted) {
           subjects[subName].difficultyStats[diff].attempted++;
+          subjects[subName].obtainedMarks += answerScore.marks;
           if (isCorrect) {
-            subjects[subName].obtainedMarks += marks;
             subjects[subName].correctCount++;
             subjects[subName].difficultyStats[diff].correct++;
           } else {
-            subjects[subName].obtainedMarks -= 1; // Standard -1
             subjects[subName].incorrectCount++;
           }
         } else {

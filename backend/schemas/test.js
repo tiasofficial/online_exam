@@ -13,6 +13,7 @@ var testSchema = new mongoose.Schema({
     type : mongoose.Schema.Types.ObjectId,
     ref : 'classModel'
   },
+  examFormat: { type: String, enum: ['JEE-Advanced-Paper-1', 'JEE-Advanced-Paper-2'] },
   targetSubject : {
     type : mongoose.Schema.Types.ObjectId,
     ref : 'subject'

@@ -26,11 +26,15 @@ const COLORS = {
   regular:  { bg: '#f0f4ff', border: '#6366f1', badge: '#6366f1', badgeBg: '#e0e7ff', label: 'Regular' },
   jee:      { bg: '#fff7ed', border: '#f97316', badge: '#ea580c', badgeBg: '#ffedd5', label: 'JEE-Mains' },
   neet:     { bg: '#f0fdf4', border: '#22c55e', badge: '#16a34a', badgeBg: '#dcfce7', label: 'NEET' },
+  jeeAdvanced1: { bg: '#f5f3ff', border: '#8b5cf6', badge: '#7c3aed', badgeBg: '#ede9fe', label: 'JEE Advanced Paper 1' },
+  jeeAdvanced2: { bg: '#ecfeff', border: '#06b6d4', badge: '#0891b2', badgeBg: '#cffafe', label: 'JEE Advanced Paper 2' },
 };
 
 const getColorScheme = (examType) => {
   if (examType === 'JEE-Mains') return COLORS.jee;
   if (examType === 'NEET')      return COLORS.neet;
+  if (examType === 'JEE-Advanced-Paper-1') return COLORS.jeeAdvanced1;
+  if (examType === 'JEE-Advanced-Paper-2') return COLORS.jeeAdvanced2;
   return COLORS.regular;
 };
 
@@ -58,7 +62,7 @@ const ExamBadge = ({ examType }) => {
 // ─── Seeded base class names (cannot be deleted) ──────────────────────────────
 const SEEDED_NAMES = new Set([
   'Class 6','Class 7','Class 8','Class 9','Class 10',
-  'Class 11','Class 12','Crash Course'
+  'Class 11','Class 12','Crash Course','JEE Advanced Paper 1','JEE Advanced Paper 2'
 ]);
 
 const ClassManagement = ({
@@ -139,10 +143,12 @@ const ClassManagement = ({
   const regular  = classes.filter(c => !c.examType && c.name !== 'JEE-Mains' && c.name !== 'NEET');
   const jeeList  = classes.filter(c => c.examType === 'JEE-Mains' || (!c.examType && c.name === 'JEE-Mains'));
   const neetList = classes.filter(c => c.examType === 'NEET' || (!c.examType && c.name === 'NEET'));
+  const jeeAdvanced1List = classes.filter(c => c.examType === 'JEE-Advanced-Paper-1');
+  const jeeAdvanced2List = classes.filter(c => c.examType === 'JEE-Advanced-Paper-2');
 
   // Always pick fresh populated class from store
   const currentClassObj = selectedClass ? classes.find(c => c._id === selectedClass._id) : null;
-  const isSeeded        = currentClassObj ? (SEEDED_NAMES.has(currentClassObj.name) || currentClassObj.name === 'JEE-Mains' || currentClassObj.name === 'NEET') : true;
+  const isSeeded        = currentClassObj ? (SEEDED_NAMES.has(currentClassObj.name) || ['JEE-Mains', 'NEET', 'JEE Advanced Paper 1', 'JEE Advanced Paper 2'].includes(currentClassObj.name)) : true;
   const isExamClass     = currentClassObj ? (!!currentClassObj.examType || currentClassObj.name === 'JEE-Mains' || currentClassObj.name === 'NEET') : false;
 
   // ── Section renderer ──────────────────────────────────────────────────────
@@ -393,7 +399,7 @@ const ClassManagement = ({
                   marginBottom: '10px', border: `1px solid ${cs.border}40`
                 }}>
                   <Typography variant="caption" style={{ color: cs.badge, fontWeight: '700' }}>
-                    {(currentClassObj.examType === 'JEE-Mains' || currentClassObj.name === 'JEE-Mains')
+                    {(currentClassObj.examType === 'JEE-Mains' || currentClassObj.name === 'JEE-Mains' || (currentClassObj.examType || '').startsWith('JEE-Advanced-'))
                       ? '⚡ Physics · Chemistry · Mathematics (auto-assigned by question order)'
                       : '🔬 Physics · Chemistry · Biology (auto-assigned by question order)'}
                   </Typography>
@@ -436,7 +442,7 @@ const ClassManagement = ({
       <div style={{ marginBottom: '28px' }}>
         <Typography variant="h4" style={{ fontWeight: '800', color: '#1e293b' }}>Class Management</Typography>
         <Typography variant="body1" style={{ color: '#64748b', marginTop: '4px' }}>
-          Manage regular classes and competitive exam batches (JEE-Mains &amp; NEET)
+                Manage regular classes and competitive exam batches (JEE-Mains, NEET and JEE Advanced)
         </Typography>
       </div>
 
@@ -452,6 +458,8 @@ const ClassManagement = ({
           {renderSection('NEET Batches', neetList, 'NEET',
             <span style={{ fontSize: '15px' }}>🔬</span>
           )}
+          {renderSection('JEE Advanced Paper 1 Batches', jeeAdvanced1List, 'JEE-Advanced-Paper-1', <span>①</span>)}
+          {renderSection('JEE Advanced Paper 2 Batches', jeeAdvanced2List, 'JEE-Advanced-Paper-2', <span>②</span>)}
         </Grid>
 
         {/* ── Right: Detail panel ────────────────────────── */}
@@ -529,6 +537,8 @@ const ClassManagement = ({
                 <MenuItem value="">None (Regular Class)</MenuItem>
                 <MenuItem value="JEE-Mains">⚡ JEE-Mains</MenuItem>
                 <MenuItem value="NEET">🔬 NEET</MenuItem>
+                <MenuItem value="JEE-Advanced-Paper-1">JEE Advanced Paper 1</MenuItem>
+                <MenuItem value="JEE-Advanced-Paper-2">JEE Advanced Paper 2</MenuItem>
               </Select>
             </FormControl>
           )}

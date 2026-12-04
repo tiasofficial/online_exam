@@ -177,11 +177,11 @@ const TeacherDashboard = ({ setAlert }) => {
   };
 
   return (
-    <div style={{ width: '100%', minWidth: '600px', padding: '20px' }}>
-      <Typography variant="h4" gutterBottom>Dashboard</Typography>
+    <div className="teacher-dashboard">
+      <div className="teacher-page-heading"><Typography variant="h4" gutterBottom>Dashboard</Typography><Typography variant="body2">Manage your students and subjects</Typography></div>
       
       <Paper>
-        <Tabs value={tabValue} onChange={handleTabChange} indicatorColor="primary" textColor="primary" centered>
+        <Tabs value={tabValue} onChange={handleTabChange} indicatorColor="primary" textColor="primary" centered variant="scrollable" scrollButtons="auto">
           <Tab label="Students" />
           <Tab label="Subjects" />
         </Tabs>

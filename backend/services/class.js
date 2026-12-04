@@ -13,7 +13,9 @@ const SEEDED_CLASSES = [
   { name: "Class 12", examType: null },
   { name: "Crash Course", examType: null },
   { name: "JEE-Mains", examType: "JEE-Mains" },
-  { name: "NEET", examType: "NEET" }
+  { name: "NEET", examType: "NEET" },
+  { name: "JEE Advanced Paper 1", examType: "JEE-Advanced-Paper-1" },
+  { name: "JEE Advanced Paper 2", examType: "JEE-Advanced-Paper-2" }
 ];
 
 var seedClasses = async (req, res, next) => {
@@ -98,10 +100,10 @@ var getAllClasses = async (req, res, next) => {
       classes = await classModel.find({ organizationId: orgId }).populate('students', 'username email _id').populate('subjects', 'name _id');
     }
 
-    // Ensure default subjects for fixed exam types (JEE-Mains & NEET)
+    // Ensure default subjects for fixed exam types
     let subjectsUpdated = false;
     for (const cls of classes) {
-      if (cls.examType === 'JEE-Mains' || cls.name === 'JEE-Mains') {
+      if (['JEE-Mains', 'JEE-Advanced-Paper-1', 'JEE-Advanced-Paper-2'].includes(cls.examType) || cls.name === 'JEE-Mains') {
         if (await ensureDefaultClassSubjects(cls, ['Physics', 'Chemistry', 'Mathematics'], orgId)) {
           subjectsUpdated = true;
         }
@@ -202,9 +204,9 @@ var createClass = async (req, res, next) => {
     return res.status(400).json({ success: false, message: "Class name is required" });
   }
   // Validate examType
-  const validExamTypes = ['JEE-Mains', 'NEET', null, undefined, ''];
-  if (examType && !['JEE-Mains', 'NEET'].includes(examType)) {
-    return res.status(400).json({ success: false, message: "Invalid exam type. Must be JEE-Mains, NEET, or empty." });
+  const validExamTypes = ['JEE-Mains', 'NEET', 'JEE-Advanced-Paper-1', 'JEE-Advanced-Paper-2', null, undefined, ''];
+  if (examType && !validExamTypes.includes(examType)) {
+    return res.status(400).json({ success: false, message: "Invalid exam type." });
   }
 
   try {

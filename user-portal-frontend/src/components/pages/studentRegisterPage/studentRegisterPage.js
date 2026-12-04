@@ -1,4 +1,5 @@
 import React from 'react';
+import '../studentHomepage/studentPortal.css';
 import AlertBox from '../../atoms/Alertbox/AlertBox';
 import StudentRegisterForm from '../../templates/studentRegisterForm/studentRegisterForm';
 import { Button } from '@material-ui/core';
@@ -36,22 +37,23 @@ class StudentRegisterPage extends React.Component {
       return (<Navigate to='/'/>)
     }
     return(
-      <div>
+      <div className="student-portal student-register-portal">
           <AppBar
           elevation={0}
-          className={this.props.classes.appbar}
+          className={`${this.props.classes.appbar} student-appbar`}
           >
-            <Toolbar>
-                  <Typography variant='h5' className={this.props.classes.title}>
-                    Student Register 
-                  </Typography>
+            <Toolbar className="student-toolbar">
+                  <div className="student-brand">
+                    <div className="student-brand-mark">EP</div>
+                    <Typography variant='h5' className="student-brand-title">Student registration</Typography>
+                  </div>
                   <Typography variant='h6'>
-                    <Button variant="contained" className={this.props.classes.endtestbtn} onClick={()=>(this.onHomeClick())}>Home</Button>
+                    <Button variant="contained" className={this.props.classes.endtestbtn} onClick={()=>(this.onHomeClick())}>Back to sign in</Button>
                   </Typography>
             </Toolbar>
           </AppBar>
-          <div className={this.props.classes.addHeight}></div>
-          <div className={this.props.classes.main}>
+          <div className={`${this.props.classes.addHeight} student-toolbar-spacer`}></div>
+          <div className={`${this.props.classes.main} student-register-content`}>
           <AlertBox/>
           <StudentRegisterForm/>
           </div>

@@ -8,14 +8,15 @@ import MathText from "../../atoms/MathText/MathText";
 
 const parseMatchColumn = (bodyText) => {
   if (!bodyText) return null;
-  const col1Index = bodyText.indexOf("Column I:");
-  const col2Index = bodyText.indexOf("Column II:");
-  
+  const col1Match = /(?:Column|List)\s*[- ]?\s*I\s*:/i.exec(bodyText);
+  const col2Match = /(?:Column|List)\s*[- ]?\s*II\s*:/i.exec(bodyText);
+  const col1Index = col1Match ? col1Match.index : -1;
+  const col2Index = col2Match ? col2Match.index : -1;
   if (col1Index === -1 || col2Index === -1) return null;
   
   const instruction = bodyText.substring(0, col1Index).trim();
-  const col1Part = bodyText.substring(col1Index + 9, col2Index).trim();
-  const col2Part = bodyText.substring(col2Index + 10).trim();
+  const col1Part = bodyText.substring(col1Index + col1Match[0].length, col2Index).trim();
+  const col2Part = bodyText.substring(col2Index + col2Match[0].length).trim();
   
   const parseRows = (text) => {
     return text.split(/\n+/).map(line => line.trim()).filter(line => line.length > 0);

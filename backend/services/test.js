@@ -5,6 +5,7 @@ const testRegistrationModel = require('../models/testRegistration');
 const classModel = require('../models/class');
 const subjectModel = require('../models/subject');
 const { uploadFile, deleteFile } = require('./cloudinary');
+const { getSection } = require('./examScoring');
 
 /**
  * Resolve clean, deduplicated subject display names from populated or queried subject docs.
@@ -146,6 +147,11 @@ var createTest = async (req,res,next) => {
     return;
   }
 
+  let examFormat = req.body.examFormat;
+  if (!examFormat && req.body.targetClass) {
+    const targetClass = await classModel.findById(req.body.targetClass);
+    if (targetClass && ['JEE-Advanced-Paper-1', 'JEE-Advanced-Paper-2'].includes(targetClass.examType)) examFormat = targetClass.examType;
+  }
   var tempdata = new testModel({
     title : req.body.title,
     maxmarks : 0, // Will be updated as questions are added
@@ -158,6 +164,7 @@ var createTest = async (req,res,next) => {
     regEndTime : req.body.regEndTime,
     resultTime : req.body.resultTime,
     targetClass : req.body.targetClass,
+    examFormat: examFormat || undefined,
     targetSubject : req.body.targetSubject,
     createdBy : creator._id
   })
@@ -656,9 +663,9 @@ var getTestQuestionsForTeacher = async(req,res,next) => {
   }
 
   try {
-    var test = await testModel.findById({_id:req.body.testid}).populate('targetClass');
+    var test = await testModel.findById({_id:req.body.testid}).populate({ path: 'targetClass', populate: { path: 'subjects' } });
     if(test) {
-      var ques = await questionModel.find({_id:{$in:test.questions}});
+      var ques = await questionModel.find({_id:{$in:test.questions}}).populate('subject');
       var questions = [];
       for(var i in test.questions) {
         for(var j in ques) {
@@ -681,13 +688,15 @@ var getTestQuestionsForTeacher = async(req,res,next) => {
           questionType: x.questionType,
           marks : x.marks,
           subject: x.subject,
+          subjectName: x.subject && x.subject.name ? x.subject.name : '',
           explanation: x.explanation,
           explanationImage: x.explanationImage,
           difficulty: x.difficulty,
           isPyq: x.isPyq,
           pyqTag: x.pyqTag
         })),
-        targetClassName: test.targetClass ? (test.targetClass.examType || test.targetClass.name) : null
+        targetClassName: test.targetClass ? (test.targetClass.examType || test.targetClass.name) : null,
+        targetClassSubjects: test.targetClass?.subjects || []
       });
     } else {
       res.json({
@@ -925,7 +934,7 @@ var addExamQuestion = async (req, res, next) => {
     if (questionType === 'NUMERICAL') {
       answerMissing = !answer && answer !== 0;
     } else if (questionType === 'MULTIPLE') {
-      answerMissing = !Array.isArray(answer) || answer.length === 0;
+      answerMissing = Array.isArray(answer) ? answer.length === 0 : (typeof answer !== 'string' || answer.trim() === '');
     } else {
       answerMissing = !answer;
       if (typeof answer === 'string' && answer.trim() === '') {
@@ -970,6 +979,11 @@ var addExamQuestion = async (req, res, next) => {
     }
 
     const classExamType = test.targetClass ? (test.targetClass.examType || null) : null;
+    const format = test.examFormat || classExamType;
+    const questionIndex = test.questions.length;
+    const advancedSection = getSection(format, questionIndex);
+    const finalQuestionType = advancedSection ? advancedSection.type : (questionType || 'SINGLE');
+    const finalMarks = advancedSection ? advancedSection.positive : parseInt(marks);
     if (!finalSubject) {
       let subjName = req.body.subjectName ? req.body.subjectName.trim() : null;
       let qIndex = req.body.questionIndex !== undefined && req.body.questionIndex !== ''
@@ -1070,6 +1084,8 @@ var addExamQuestion = async (req, res, next) => {
     if (classExamType === 'NEET' && test.questions.length >= 180) {
         return res.json({ success: false, message: "NEET test can only have a maximum of 180 questions." });
     }
+    if (classExamType === 'JEE-Advanced-Paper-1' && test.questions.length >= 16) return res.json({ success: false, message: "JEE Advanced Paper 1 has 16 questions." });
+    if (classExamType === 'JEE-Advanced-Paper-2' && test.questions.length >= 18) return res.json({ success: false, message: "JEE Advanced Paper 2 has 18 questions." });
 
     // Create the new question
     const newQuestion = new questionModel({
@@ -1078,8 +1094,8 @@ var addExamQuestion = async (req, res, next) => {
       options: [option1 || ' ', option2 || ' ', option3 || ' ', option4 || ' '],
       optionImages: optionImages,
       answer: answer,
-      questionType: questionType || 'SINGLE',
-      marks: parseInt(marks),
+      questionType: finalQuestionType,
+      marks: finalMarks,
       subject: finalSubject, // Assigned dynamically
       difficulty: difficulty || 'MEDIUM',
       isPyq: isPyq === 'true' || isPyq === true,
@@ -1109,7 +1125,7 @@ var editExamQuestion = async (req, res, next) => {
   }
 
   try {
-    const { questionId, testId, body, option1, option2, option3, option4, answer, questionType, marks, explanation, difficulty, isPyq, pyqTag } = req.body;
+    const { questionId, testId, body, option1, option2, option3, option4, answer, questionType, marks, explanation, difficulty, isPyq, pyqTag, subjectName } = req.body;
     
     const question = await questionModel.findById(questionId);
     if (!question) {
@@ -1120,12 +1136,16 @@ var editExamQuestion = async (req, res, next) => {
     if (!test) {
       return res.status(404).json({ success: false, message: "Test not found" });
     }
+    const questionIndex = test.questions.findIndex(id => id.toString() === questionId.toString());
+    const sectionRules = getSection(test.examFormat, questionIndex);
+    const finalQuestionType = sectionRules ? sectionRules.type : (questionType || 'SINGLE');
+    const finalMarks = sectionRules ? sectionRules.positive : parseInt(marks);
 
     let answerMissing = false;
-    if (questionType === 'NUMERICAL') {
+    if (finalQuestionType === 'NUMERICAL') {
       answerMissing = !answer && answer !== 0;
-    } else if (questionType === 'MULTIPLE') {
-      answerMissing = !Array.isArray(answer) || answer.length === 0;
+    } else if (finalQuestionType === 'MULTIPLE') {
+      answerMissing = Array.isArray(answer) ? answer.length === 0 : (typeof answer !== 'string' || answer.trim() === '');
     } else {
       answerMissing = !answer;
       if (typeof answer === 'string' && answer.trim() === '') {
@@ -1144,7 +1164,7 @@ var editExamQuestion = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "A valid correct answer must be provided." });
     }
 
-    let diffMarks = parseInt(marks) - question.marks;
+    let diffMarks = finalMarks - question.marks;
     
     if (!question.optionImages || question.optionImages.length < 4) {
       question.optionImages = [
@@ -1236,8 +1256,15 @@ var editExamQuestion = async (req, res, next) => {
     question.body = body || ' ';
     question.options = [option1 || ' ', option2 || ' ', option3 || ' ', option4 || ' '];
     question.answer = answer;
-    question.questionType = questionType || 'SINGLE';
-    question.marks = parseInt(marks);
+    question.questionType = finalQuestionType;
+    question.marks = finalMarks;
+    if (subjectName && test.examFormat) {
+      const subject = await subjectModel.findOne({
+        name: { $regex: new RegExp('^\\s*' + subjectName.trim() + '\\s*$', 'i') },
+        ...(test.organizationId ? { organizationId: test.organizationId } : {})
+      });
+      if (subject) question.subject = subject._id;
+    }
     question.difficulty = difficulty || 'MEDIUM';
     question.isPyq = isPyq === 'true' || isPyq === true;
     question.pyqTag = pyqTag || '';

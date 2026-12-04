@@ -7,7 +7,7 @@ var classSchema = new mongoose.Schema({
   },
   examType: {
     type: String,
-    enum: ['JEE-Mains', 'NEET', null],
+    enum: ['JEE-Mains', 'NEET', 'JEE-Advanced-Paper-1', 'JEE-Advanced-Paper-2', null],
     default: null
   },
   students : [{

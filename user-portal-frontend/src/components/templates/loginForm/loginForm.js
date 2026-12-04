@@ -68,9 +68,12 @@ class LoginForm extends React.Component {
 
   handleSubmit = async (event) => {
     event.preventDefault();
-    this.setState({ ...this.state, isLoading: true });
-    await this.props.loginRequestAction(this.state);
-    this.setState({ ...this.state, isLoading: false });
+    this.setState({ isLoading: true });
+    try {
+      await this.props.loginRequestAction(this.state);
+    } finally {
+      this.setState({ isLoading: false });
+    }
   }
 
   render() {
