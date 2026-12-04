@@ -128,6 +128,24 @@ const useStyles = (theme) => ({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  subjectGroupHeader: {
+    gridColumn: '1 / -1',
+    width: '100%',
+    boxSizing: 'border-box',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '8px',
+    marginTop: '4px',
+    padding: '9px 11px',
+    borderTop: '2px solid #cbd5e1',
+    borderRadius: '8px',
+    backgroundColor: '#dbeafe',
+    color: '#1e3a8a',
+    fontSize: '13px',
+    fontWeight: 800,
+    '&:first-child': { borderTop: 0, marginTop: 0 },
+  },
   gridContainer: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(42px, 1fr))",
@@ -160,7 +178,7 @@ class QuestionList extends React.Component {
   }
 
   render() {
-    const { classes, answers, questionStatuses, callback, subject, curIndex } = this.props;
+    const { classes, answers, questionStatuses, callback, subject, curIndex, questionGroups, questionSections } = this.props;
     
     if (!answers || answers.length === 0) {
       return <div style={{ padding: 16 }}>No questions in test</div>;
@@ -175,6 +193,24 @@ class QuestionList extends React.Component {
       else if (s === 4) counts.markedAnswered++;
       else counts.notVisited++;
     });
+
+    const renderQuestion = (index) => {
+      const status = questionStatuses ? questionStatuses[index] : 0;
+      const isCurrent = curIndex === index;
+      return (
+        <div
+          key={index}
+          className={this.getShapeClass(status)}
+          onClick={() => callback(index)}
+          style={{
+            boxShadow: isCurrent ? '0 0 0 3px #1e293b' : undefined,
+            transform: isCurrent ? 'scale(1.06)' : undefined
+          }}
+        >
+          {index + 1}
+        </div>
+      );
+    };
 
     return (
       <div className={classes.main}>
@@ -204,29 +240,30 @@ class QuestionList extends React.Component {
 
         {/* Subject Header */}
         <div className={classes.subjectHeader}>
-          <span>{subject || 'Questions'}</span>
+          <span>{questionGroups && questionGroups.length ? 'Questions by Subject' : (subject || 'Questions')}</span>
           <span style={{ fontSize: '12px', opacity: 0.9 }}>{answers.length} Qs</span>
         </div>
 
         {/* Grid */}
         <div className={classes.gridContainer}>
-          {answers.map((_, index) => {
-            const status = questionStatuses ? questionStatuses[index] : 0;
-            const isCurrent = curIndex === index;
-            return (
-              <div 
-                key={index} 
-                className={this.getShapeClass(status)}
-                onClick={() => callback(index)}
-                style={{ 
-                  boxShadow: isCurrent ? '0 0 0 3px #1e293b' : undefined,
-                  transform: isCurrent ? 'scale(1.06)' : undefined
-                }}
-              >
-                {index + 1}
+          {questionGroups && questionGroups.length ? questionGroups.map(group => (
+            <React.Fragment key={group.label}>
+              <div className={classes.subjectGroupHeader}>
+                <span>{group.label}</span>
+                <span style={{ color: '#475569', fontSize: '11px', fontWeight: 700 }}>Questions {group.startIdx + 1}–{group.endIdx}</span>
               </div>
-            );
-          })}
+              {questionSections && questionSections.length
+                ? questionSections.filter(section => section.startIdx >= group.startIdx && section.startIdx < group.endIdx).map(section => (
+                    <React.Fragment key={section.label}>
+                      <div style={{ gridColumn: '1 / -1', width: '100%', boxSizing: 'border-box', padding: '5px 10px', borderBottom: '1px solid #cbd5e1', color: '#475569', fontSize: '11px', fontWeight: 700 }}>
+                        {section.label} · Q{section.startIdx + 1}–{section.endIdx}
+                      </div>
+                      {answers.slice(section.startIdx, section.endIdx).map((_, offset) => renderQuestion(section.startIdx + offset))}
+                    </React.Fragment>
+                  ))
+                : answers.slice(group.startIdx, group.endIdx).map((_, offset) => renderQuestion(group.startIdx + offset))}
+            </React.Fragment>
+          )) : answers.map((_, index) => renderQuestion(index))}
         </div>
       </div>
     );

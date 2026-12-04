@@ -726,33 +726,57 @@ class TestPage extends React.Component {
 
     let testSubject = taketest.test.title;
     let subjectTabs = null;
+    let questionGroups = null;
+    let questionSections = null;
     if (isJeeAdvanced) {
-      const paper1 = format.includes('paper-1');
+      const paper1 = format.includes('paper-1') || targetClassName.includes('paper 1');
       const questionsPerSubject = paper1 ? 16 : 18;
       const advancedSubjects = ['Mathematics', 'Physics', 'Chemistry'];
+      const sectionDefinitions = paper1
+        ? [
+            { label: 'Section 1 · Single choice', start: 0, end: 4 },
+            { label: 'Section 2 · Multiple select', start: 4, end: 8 },
+            { label: 'Section 3 · Numerical', start: 8, end: 12 },
+            { label: 'Section 4 · Single choice', start: 12, end: 16 }
+          ]
+        : [
+            { label: 'Section 1 · Single choice', start: 0, end: 4 },
+            { label: 'Section 2 · Multiple select', start: 4, end: 9 },
+            { label: 'Section 3 · Numerical', start: 9, end: 14 },
+            { label: 'Section 4 · Numerical', start: 14, end: 18 }
+          ];
       testSubject = advancedSubjects[Math.floor(this.state.curIndex / questionsPerSubject)] || 'Chemistry';
-      subjectTabs = advancedSubjects.map((label, subjectIndex) => ({
+      questionGroups = advancedSubjects.map((label, subjectIndex) => ({
         label,
-        startIdx: subjectIndex * questionsPerSubject
-      })).filter(tab => tab.startIdx < totalQuestions);
+        startIdx: subjectIndex * questionsPerSubject,
+        endIdx: (subjectIndex + 1) * questionsPerSubject
+      }));
+      questionSections = questionGroups.flatMap(group => sectionDefinitions.map(section => ({
+        label: section.label,
+        startIdx: group.startIdx + section.start,
+        endIdx: group.startIdx + section.end
+      })));
+      subjectTabs = questionGroups.map(({ label, startIdx }) => ({ label, startIdx })).filter(tab => tab.startIdx < totalQuestions);
     } else if (isJee) {
       if (this.state.curIndex < 25) testSubject = 'Physics';
       else if (this.state.curIndex < 50) testSubject = 'Chemistry';
       else testSubject = 'Mathematics';
-      subjectTabs = [
-        { label: 'Physics', startIdx: 0 },
-        { label: 'Chemistry', startIdx: 25 },
-        { label: 'Maths', startIdx: 50 }
+      questionGroups = [
+        { label: 'Physics', startIdx: 0, endIdx: 25 },
+        { label: 'Chemistry', startIdx: 25, endIdx: 50 },
+        { label: 'Mathematics', startIdx: 50, endIdx: 75 }
       ].filter(t => t.startIdx < totalQuestions);
+      subjectTabs = questionGroups.map(({ label, startIdx }) => ({ label: label === 'Mathematics' ? 'Maths' : label, startIdx }));
     } else if (isNeet) {
       if (this.state.curIndex < 45) testSubject = 'Physics';
       else if (this.state.curIndex < 90) testSubject = 'Chemistry';
       else testSubject = 'Biology';
-      subjectTabs = [
-        { label: 'Physics', startIdx: 0 },
-        { label: 'Chemistry', startIdx: 45 },
-        { label: 'Biology', startIdx: 90 }
+      questionGroups = [
+        { label: 'Physics', startIdx: 0, endIdx: 45 },
+        { label: 'Chemistry', startIdx: 45, endIdx: 90 },
+        { label: 'Biology', startIdx: 90, endIdx: 180 }
       ].filter(t => t.startIdx < totalQuestions);
+      subjectTabs = questionGroups.map(({ label, startIdx }) => ({ label, startIdx }));
     }
 
     const summaryCounts = this.getSummaryCounts(answersArr, this.state.questionStatuses);
@@ -906,6 +930,8 @@ class TestPage extends React.Component {
             }}
             curIndex={this.state.curIndex}
             subject={testSubject}
+            questionGroups={questionGroups}
+            questionSections={questionSections}
           />
 
           <Button
@@ -931,38 +957,52 @@ class TestPage extends React.Component {
               {questionsList.map((q, idx) => {
                 const status = this.state.questionStatuses ? this.state.questionStatuses[idx] : 0;
                 const isAnswered = status === 2 || status === 4;
+                const questionGroup = questionGroups && questionGroups.find(group => group.startIdx === idx);
+                const questionSection = questionSections && questionSections.find(section => section.startIdx === idx);
                 return (
-                  <div
-                    key={q._id || idx}
-                    onClick={() => {
-                      this.setCurIndex(idx);
-                      this.setState({ questionPaperOpen: false });
-                    }}
-                    style={{
-                      backgroundColor: '#fff',
-                      border: this.state.curIndex === idx ? '2px solid #3b5998' : '1px solid #e2e8f0',
-                      borderRadius: '8px',
-                      padding: '12px',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', alignItems: 'center' }}>
-                      <strong style={{ color: '#1e293b' }}>Question {idx + 1}</strong>
-                      <span style={{
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        padding: '2px 8px',
-                        borderRadius: '10px',
-                        backgroundColor: isAnswered ? '#dcfce7' : '#fee2e2',
-                        color: isAnswered ? '#166534' : '#991b1b'
-                      }}>
-                        {isAnswered ? 'Answered' : 'Not Answered'}
-                      </span>
+                  <React.Fragment key={q._id || idx}>
+                    {questionGroup && (
+                      <div style={{ marginTop: idx === 0 ? 0 : 8, padding: '10px 12px', borderTop: idx === 0 ? 'none' : '2px solid #cbd5e1', borderRadius: 8, background: '#dbeafe', color: '#1e3a8a', display: 'flex', justifyContent: 'space-between', gap: 8, fontWeight: 800 }}>
+                        <span>{questionGroup.label}</span>
+                        <span style={{ color: '#475569', fontSize: 12 }}>Questions {questionGroup.startIdx + 1}–{questionGroup.endIdx}</span>
+                      </div>
+                    )}
+                    {questionSection && (
+                      <div style={{ padding: '5px 10px', marginTop: 2, borderBottom: '1px solid #cbd5e1', color: '#475569', fontSize: 12, fontWeight: 700 }}>
+                        {questionSection.label} · Q{questionSection.startIdx + 1}–{questionSection.endIdx}
+                      </div>
+                    )}
+                    <div
+                      onClick={() => {
+                        this.setCurIndex(idx);
+                        this.setState({ questionPaperOpen: false });
+                      }}
+                      style={{
+                        backgroundColor: '#fff',
+                        border: this.state.curIndex === idx ? '2px solid #3b5998' : '1px solid #e2e8f0',
+                        borderRadius: '8px',
+                        padding: '12px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', alignItems: 'center' }}>
+                        <strong style={{ color: '#1e293b' }}>Question {idx + 1}</strong>
+                        <span style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          padding: '2px 8px',
+                          borderRadius: '10px',
+                          backgroundColor: isAnswered ? '#dcfce7' : '#fee2e2',
+                          color: isAnswered ? '#166534' : '#991b1b'
+                        }}>
+                          {isAnswered ? 'Answered' : 'Not Answered'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '14px', color: '#334155', wordBreak: 'break-word' }}>
+                        {q.body && q.body.trim() !== '' ? <MathText text={q.body} /> : <em>Image Question</em>}
+                      </div>
                     </div>
-                    <div style={{ fontSize: '14px', color: '#334155', wordBreak: 'break-word' }}>
-                      {q.body && q.body.trim() !== '' ? <MathText text={q.body} /> : <em>Image Question</em>}
-                    </div>
-                  </div>
+                  </React.Fragment>
                 );
               })}
             </div>
@@ -1201,6 +1241,8 @@ class TestPage extends React.Component {
               callback={this.setCurIndex} 
               curIndex={this.state.curIndex}
               subject={testSubject}
+              questionGroups={questionGroups}
+              questionSections={questionSections}
             />
 
             <Button className={classes.submitBtn} onClick={() => this.setState({ submitConfirmOpen: true })}>

@@ -163,10 +163,12 @@ class PaperSetup extends Component {
         this.setState({ 
           questions: questions,
           targetClassName: targetClassName,
-          targetClassSubjects,
-          selectedQIndex: questions.length
+          targetClassSubjects
         }, () => {
-          this.loadFormForIndex(this.state.selectedQIndex);
+          // Once a fixed exam is full, open the final saved question for review
+          // instead of displaying a nonexistent next slot (for example Q76/75).
+          const selectedQIndex = Math.min(questions.length, this.getTotalExamQuestionsCount() - 1);
+          this.setState({ selectedQIndex }, () => this.loadFormForIndex(selectedQIndex));
           if (!this.props.hideFinishButton && !this.state.hasShownRules && this.isFixedExam(targetClassName)) {
             this.setState({ rulesDialogOpen: true, hasShownRules: true });
           }
@@ -220,6 +222,57 @@ class PaperSetup extends Component {
       return 'Biology';
     }
     return '';
+  }
+
+  getQuestionGroups = () => {
+    const { targetClassName } = this.state;
+    if (this.isAdvancedExam()) {
+      const blockSize = targetClassName === 'JEE-Advanced-Paper-1' ? 16 : 18;
+      return ['Mathematics', 'Physics', 'Chemistry'].map((label, subjectIndex) => ({
+        label,
+        startIndex: subjectIndex * blockSize,
+        endIndex: (subjectIndex + 1) * blockSize
+      }));
+    }
+    if (targetClassName === 'JEE-Mains') {
+      return [
+        { label: 'Physics', startIndex: 0, endIndex: 25 },
+        { label: 'Chemistry', startIndex: 25, endIndex: 50 },
+        { label: 'Mathematics', startIndex: 50, endIndex: 75 }
+      ];
+    }
+    if (targetClassName === 'NEET') {
+      return [
+        { label: 'Physics', startIndex: 0, endIndex: 45 },
+        { label: 'Chemistry', startIndex: 45, endIndex: 90 },
+        { label: 'Biology', startIndex: 90, endIndex: 180 }
+      ];
+    }
+    return [];
+  }
+
+  getQuestionSections = () => {
+    if (!this.isAdvancedExam()) return [];
+    const paper1 = this.state.targetClassName === 'JEE-Advanced-Paper-1';
+    const blockSize = paper1 ? 16 : 18;
+    const sectionDefinitions = paper1
+      ? [
+          { label: 'Section 1 · Single choice', start: 0, end: 4 },
+          { label: 'Section 2 · Multiple select', start: 4, end: 8 },
+          { label: 'Section 3 · Numerical', start: 8, end: 12 },
+          { label: 'Section 4 · Single choice', start: 12, end: 16 }
+        ]
+      : [
+          { label: 'Section 1 · Single choice', start: 0, end: 4 },
+          { label: 'Section 2 · Multiple select', start: 4, end: 9 },
+          { label: 'Section 3 · Numerical', start: 9, end: 14 },
+          { label: 'Section 4 · Numerical', start: 14, end: 18 }
+        ];
+    return [0, 1, 2].flatMap(subjectIndex => sectionDefinitions.map(section => ({
+      label: section.label,
+      startIndex: subjectIndex * blockSize + section.start,
+      endIndex: subjectIndex * blockSize + section.end
+    })));
   }
 
   getExpectedQTypeForIndex = (index) => {
@@ -354,6 +407,10 @@ class PaperSetup extends Component {
 
   handleSaveQuestion = async (e) => {
     e.preventDefault();
+    if (!this.state.editingQuestionId && this.isFixedExam() && this.state.questions.length >= this.getTotalExamQuestionsCount()) {
+      this.props.setAlert({ isAlert: true, type: 'error', title: 'Paper is full', message: `This exam already has all ${this.getTotalExamQuestionsCount()} questions.` });
+      return;
+    }
     if (this.isAdvancedExam() && !this.state.editingQuestionId && this.state.selectedQIndex !== this.state.questions.length) {
       this.props.setAlert({ isAlert: true, type: 'error', title: 'Add questions in order', message: `Add Question ${this.state.questions.length + 1} before adding another section question.` });
       return;
@@ -492,6 +549,8 @@ class PaperSetup extends Component {
     const totalCount = this.getTotalExamQuestionsCount();
     const filteredIndexes = this.filterQuestionIndexesForSidebar(totalCount);
     const pyqCount = questions.filter(q => q.isPyq).length;
+    const questionGroups = this.getQuestionGroups();
+    const questionSections = this.getQuestionSections();
 
     return (
       <Paper className={classes.sidebarPalette} elevation={0}>
@@ -521,6 +580,10 @@ class PaperSetup extends Component {
 
         <div className={classes.paletteGrid}>
           {filteredIndexes.map((idx) => {
+            const questionGroup = questionGroups.find(group => idx >= group.startIndex && idx < group.endIndex);
+            const firstVisibleInGroup = questionGroup && filteredIndexes.find(groupIndex => groupIndex >= questionGroup.startIndex && groupIndex < questionGroup.endIndex) === idx;
+            const questionSection = questionSections.find(section => idx >= section.startIndex && idx < section.endIndex);
+            const firstVisibleInSection = questionSection && filteredIndexes.find(sectionIndex => sectionIndex >= questionSection.startIndex && sectionIndex < questionSection.endIndex) === idx;
             const hasQ = !!questions[idx];
             const isPyq = hasQ && !!questions[idx].isPyq;
             const isSelected = idx === selectedQIndex;
@@ -542,21 +605,33 @@ class PaperSetup extends Component {
             }
 
             return (
-              <Tooltip key={idx} title={`Q${idx + 1}: ${hasQ ? (questions[idx].body.slice(0, 30) + '...') : 'Empty Slot'}`} placement="top">
-                <Button
-                  className={classes.qBtn}
-                  onClick={() => this.loadFormForIndex(idx)}
-                  style={{
-                    backgroundColor: bgColor,
-                    color: textColor,
-                    border: `2px solid ${borderColor}`,
-                    boxShadow: isSelected ? '0 0 0 2px #3b82f6' : 'none'
-                  }}
-                >
-                  Q{idx + 1}
-                  {isPyq && <span style={{ position: 'absolute', top: -2, right: 2, fontSize: '10px' }}>🏷️</span>}
-                </Button>
-              </Tooltip>
+              <React.Fragment key={idx}>
+                {questionGroup && firstVisibleInGroup && (
+                  <div style={{ gridColumn: '1 / -1', padding: '8px 10px', marginTop: idx === 0 ? 0 : 6, borderTop: idx === 0 ? 'none' : '2px solid #cbd5e1', color: '#1e3a8a', fontSize: '0.78rem', fontWeight: 800 }}>
+                    {questionGroup.label} <span style={{ color: '#64748b', fontWeight: 600 }}>· Questions {questionGroup.startIndex + 1}–{questionGroup.endIndex}</span>
+                  </div>
+                )}
+                {questionSection && firstVisibleInSection && (
+                  <div style={{ gridColumn: '1 / -1', padding: '5px 10px', marginTop: 2, borderBottom: '1px solid #dbe3ee', color: '#475569', fontSize: '0.7rem', fontWeight: 700 }}>
+                    {questionSection.label} <span style={{ color: '#64748b', fontWeight: 600 }}>· Q{questionSection.startIndex + 1}–{questionSection.endIndex}</span>
+                  </div>
+                )}
+                <Tooltip title={`Q${idx + 1}: ${hasQ ? (questions[idx].body.slice(0, 30) + '...') : 'Empty Slot'}`} placement="top">
+                  <Button
+                    className={classes.qBtn}
+                    onClick={() => this.loadFormForIndex(idx)}
+                    style={{
+                      backgroundColor: bgColor,
+                      color: textColor,
+                      border: `2px solid ${borderColor}`,
+                      boxShadow: isSelected ? '0 0 0 2px #3b82f6' : 'none'
+                    }}
+                  >
+                    Q{idx + 1}
+                    {isPyq && <span style={{ position: 'absolute', top: -2, right: 2, fontSize: '10px' }}>🏷️</span>}
+                  </Button>
+                </Tooltip>
+              </React.Fragment>
             );
           })}
         </div>
@@ -633,7 +708,6 @@ class PaperSetup extends Component {
                   <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 3 · Q10–14 · Numerical · +4 correct / 0 otherwise</Typography><Typography variant="body2">Use the on-screen numeric keypad; answers with more than two decimals are reduced to two decimal places.</Typography></div>
                   <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 4 · Q15–18 · Numerical · +2 correct / 0 otherwise</Typography><Typography variant="body2">These are two shared-stem pairs. Use the on-screen numeric keypad; answers are evaluated to two decimal places.</Typography></div>
                 </>}
-                <Typography variant="caption" color="textSecondary">Source basis: supplied Paper 1 and Paper 2 scans. For Paper 2 Section 2, scoring follows the official JEE Advanced 2026 Paper 2 key because that page is missing from the supplied scan.</Typography>
               </div>
             ) : targetClassName === 'JEE-Mains' ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
