@@ -177,15 +177,15 @@ class StudentHomepage extends React.Component{
                 ModalProps={{ keepMounted: true }}
               >
                 <List className="student-nav-list">
-                  <ListItem className="student-nav-item student-nav-logout-item">
-                    <LogoutButton/>
-                  </ListItem>
                   {this.state.menuList.map((item,index)=>(
                     <ListItem button key={index} selected={this.state.activeMenuIndex === index} className="student-nav-item" onClick={()=>(this.onMenuItemClick(item.content, index))}>
                       <ListItemIcon>{item.icon}</ListItemIcon>
                       <ListItemText primary={item.title}/>
                     </ListItem>
                   ))}
+                  <ListItem className="student-nav-item student-nav-logout-item">
+                    <LogoutButton/>
+                  </ListItem>
                 </List>
               </Drawer>
             </Hidden>
@@ -197,15 +197,15 @@ class StudentHomepage extends React.Component{
                 classes= { {paper:`${this.props.classes.drawerPaper} student-drawer-paper`}}
               >
                 <List className="student-nav-list">
-                  <ListItem className="student-nav-item student-nav-logout-item">
-                    <LogoutButton/>
-                  </ListItem>
                   {this.state.menuList.map((item,index)=>(
                     <ListItem button key={index} selected={this.state.activeMenuIndex === index} className="student-nav-item" onClick={()=>(this.onMenuItemClick(item.content, index))}>
                       <ListItemIcon>{item.icon}</ListItemIcon>
                       <ListItemText primary={item.title}/>
                     </ListItem>
                   ))}
+                  <ListItem className="student-nav-item student-nav-logout-item">
+                    <LogoutButton/>
+                  </ListItem>
                 </List>
               </Drawer>
             </Hidden>

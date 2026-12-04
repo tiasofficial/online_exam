@@ -150,29 +150,11 @@ var startTestForStudent = async(req,res,next)=> {
       answersheet = await new answersheetModel({ test: test._id, student: creator._id }).save();
     }
 
-    // Fetch only fields used during the test and do it in the same request that
-    // starts/resumes the attempt, instead of making the browser wait for a
-    // second round trip after this endpoint returns.
-    const questionDocs = await questionModel.find({ _id: { $in: test.questions } })
-      .select('body bodyImage options optionImages questionType marks subject')
-      .lean();
-    const questions = sortByIds(questionDocs, test.questions);
-    if (!questions.length || questions.length !== test.questions.length) {
-      return res.status(500).json({ success: false, message: 'Unable to load all questions for this test' });
-    }
-
-    const startTime = answersheet.startTime || new Date();
-    if (!answersheet.startTime) {
-      await answersheetModel.findByIdAndUpdate(answersheet._id, { startTime });
-      answersheet.startTime = startTime;
-    }
-
     const testForAttempt = {
       _id: test._id,
       title: test.title,
       duration: test.duration,
       examFormat: test.examFormat,
-      questionCount: questions.length,
       targetClass: test.targetClass ? {
         _id: test.targetClass._id,
         name: test.targetClass.name,
@@ -184,7 +166,7 @@ var startTestForStudent = async(req,res,next)=> {
       success: true,
       message: isNewAttempt ? 'Test started' : 'test is already started',
       answersheet,
-      questions,
+      questions: test.questions,
       test: testForAttempt
     });
   } catch (err) {

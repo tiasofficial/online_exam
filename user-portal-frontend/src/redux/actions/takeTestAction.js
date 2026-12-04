@@ -25,14 +25,46 @@ export const startTestAction = (details, test) => {
       }
 
       const answersheet = response.data.answersheet || {};
-      const questions = response.data.questions || [];
+      const questionIds = response.data.questions || [];
+      const questionsResponse = await axios.post(apis.BASE + apis.GET_QUESTIONS_TAKETEST, {
+        answersheetid: answersheet._id,
+        addStartTime: !answersheet.startTime,
+        questionid: questionIds
+      }, {
+        headers: { 'Authorization': `Bearer ${Auth.retriveToken()}` }
+      });
+      if (!questionsResponse.data.success) {
+        dispatch({
+          type: ActionTypes.SET_ALERT,
+          payload: {
+            isAlert: true,
+            title: "Start Test Error",
+            type: "error",
+            message: questionsResponse.data.message || 'Unable to load questions.'
+          }
+        });
+        return false;
+      }
+      const questions = questionsResponse.data.questions || [];
+      if (questions.length !== questionIds.length || questions.some(question => !question || !question._id)) {
+        dispatch({
+          type: ActionTypes.SET_ALERT,
+          payload: {
+            isAlert: true,
+            title: "Start Test Error",
+            type: "error",
+            message: 'The exam questions could not be loaded. Please try again.'
+          }
+        });
+        return false;
+      }
       const existingAnswers = Array.isArray(answersheet.answers) ? answersheet.answers : [];
       const answers = existingAnswers.length > 0 ? existingAnswers : new Array(questions.length).fill(null);
       dispatch({
         type: ActionTypes.START_TEST,
         payload: {
           test: response.data.test || test,
-          answersheet: { ...answersheet, answers },
+          answersheet: { ...answersheet, startTime: questionsResponse.data.startTime, answers },
           questions
         }
       });
