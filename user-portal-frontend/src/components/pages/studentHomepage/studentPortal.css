@@ -295,12 +295,26 @@
 
 .student-portal .student-footer a { color: #4f46e5 !important; font-weight: 700; }
 
+/* Paper styling also targets the AppBar; keep the header surface and its
+   controls high contrast after the shared glass-card rules are applied. */
+.student-portal .student-appbar.MuiPaper-root,
+.student-portal .student-appbar.MuiAppBar-root {
+  color: #fff !important;
+  background: linear-gradient(110deg, #1e40af, #5b21b6) !important;
+}
+
+.student-portal .student-brand-title { color: #fff !important; }
+.student-portal .student-menu-button {
+  color: #fff !important;
+  background: rgba(255, 255, 255, .16) !important;
+}
+
 @media (max-width: 959px) {
   .student-portal .student-appbar { height: 64px !important; }
   .student-portal .student-toolbar { min-height: 64px; padding: 0 18px; }
   .student-portal .student-body { min-height: calc(100vh - 64px); }
   .student-portal .student-toolbar-spacer { height: 64px; flex-basis: 64px; }
-  .student-portal .student-menu-button { display: inline-flex; }
+  .student-portal .student-menu-button { display: inline-flex !important; }
   .student-portal .student-nav { width: 0; flex: 0 0 0; }
   .student-drawer-paper {
     top: 64px !important;
