@@ -6,9 +6,28 @@ import { clearAlert } from '../../../redux/actions/alertAction';
 
 
 class AlertBox extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = {}
+  componentDidMount() {
+    this.scheduleDismissal();
+  }
+
+  componentDidUpdate(previousProps) {
+    if (previousProps.alertDetails !== this.props.alertDetails) {
+      this.scheduleDismissal();
+    }
+  }
+
+  componentWillUnmount() {
+    window.clearTimeout(this.dismissalTimer);
+  }
+
+  scheduleDismissal = () => {
+    window.clearTimeout(this.dismissalTimer);
+    if (!this.props.alertDetails.isAlert) return;
+
+    const delay = this.props.alertDetails.type === 'error' ? 7000 : 5000;
+    this.dismissalTimer = window.setTimeout(() => {
+      this.props.clearAlert();
+    }, delay);
   }
 
   render() {

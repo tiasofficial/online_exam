@@ -233,8 +233,12 @@
 
 .student-portal .MuiTableContainer-root { overflow-x: auto; }
 .student-portal .MuiTable-root { min-width: 680px; }
-.student-portal .MuiTableHead-root { background: rgba(99, 102, 241, .12) !important; }
-.student-portal .MuiTableCell-head { color: #3730a3 !important; font-weight: 800 !important; }
+.student-portal .MuiTableHead-root { background: #3547b5 !important; }
+.student-portal .MuiTableHead-root .MuiTableCell-head {
+  color: #fff !important;
+  background: #3547b5 !important;
+  font-weight: 800 !important;
+}
 .student-portal .MuiTableCell-root { border-bottom-color: rgba(148, 163, 184, .2) !important; }
 .student-portal .MuiTableRow-root:hover { background: rgba(255, 255, 255, .34); }
 
@@ -314,7 +318,17 @@
   .student-portal .student-toolbar { min-height: 64px; padding: 0 18px; }
   .student-portal .student-body { min-height: calc(100vh - 64px); }
   .student-portal .student-toolbar-spacer { height: 64px; flex-basis: 64px; }
-  .student-portal .student-menu-button { display: inline-flex !important; }
+  .student-portal .student-menu-button {
+    display: inline-flex !important;
+    flex: 0 0 auto;
+    margin-left: 0 !important;
+    margin-right: auto !important;
+  }
+  .student-portal .student-brand {
+    flex: 0 0 auto;
+    justify-content: flex-end;
+    margin-left: auto;
+  }
   .student-portal .student-nav { width: 0; flex: 0 0 0; }
   .student-drawer-paper {
     top: 64px !important;

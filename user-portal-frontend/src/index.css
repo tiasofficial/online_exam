@@ -35,3 +35,17 @@ a, button, .MuiTableRow-root, .MuiPaper-root {
 .MuiDrawer-paper {
   border-radius: 0 !important; 
 }
+
+/* Shared high-contrast headers for every MUI and native table in the
+   teacher and student portal. */
+.MuiTableHead-root .MuiTableCell-root,
+.MuiTableHead-root .MuiTableCell-head,
+table thead th {
+  color: #fff !important;
+  background-color: #3547b5 !important;
+  font-weight: 700 !important;
+}
+
+.MuiTableHead-root .MuiTableCell-root {
+  border-bottom-color: rgba(255, 255, 255, .24) !important;
+}

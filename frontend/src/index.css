@@ -11,3 +11,12 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+/* Make column labels readable throughout the admin interface. */
+table thead th,
+.ant-table-thead > tr > th {
+  color: #fff !important;
+  background-color: #3547b5 !important;
+  border-color: rgba(255, 255, 255, .24) !important;
+  font-weight: 700 !important;
+}
