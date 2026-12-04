@@ -2,7 +2,7 @@ import React from "react";
 import { withStyles } from "@material-ui/styles";
 import { connect } from "react-redux";
 import { getUpcomingTestsStudentAction } from "../../../redux/actions/studentTestAction";
-import { Button, Typography } from "@material-ui/core";
+import { Button, Typography, CircularProgress } from "@material-ui/core";
 import { TableBody, TableCell, TableRow, Table, TableContainer, Paper } from "@material-ui/core";
 import { getDatePretty, getTimePretty } from "../../../helper/common";
 import { setAlert } from "../../../redux/actions/alertAction";
@@ -91,7 +91,8 @@ const useStyles = (theme)=> ({
 class TakeTestStudent extends React.Component {
   constructor(props){
     super(props);
-    this.state = {}
+    this.state = { isStarting: false };
+    this.startRequestInFlight = false;
   }
 
   goBack() {
@@ -100,7 +101,9 @@ class TakeTestStudent extends React.Component {
 
   onStartTest(event,test) {
     if(test.status==='TEST_STARTED'){
-      console.log("start test "+test._id);
+      if (this.startRequestInFlight) return;
+      this.startRequestInFlight = true;
+      this.setState({ isStarting: true });
       
       try {
         if (document.documentElement.requestFullscreen) {
@@ -110,7 +113,15 @@ class TakeTestStudent extends React.Component {
         console.log(e);
       }
 
-      this.props.startTestAction({testid:test._id},test);
+      this.props.startTestAction({testid:test._id},test).then(started => {
+        if (!started) {
+          this.startRequestInFlight = false;
+          this.setState({ isStarting: false });
+        }
+      }).catch(() => {
+        this.startRequestInFlight = false;
+        this.setState({ isStarting: false });
+      });
 
     } else {
       this.props.setAlert({
@@ -170,13 +181,16 @@ class TakeTestStudent extends React.Component {
             color="primary"
             className={this.props.classes.startBtn}
             onClick={(event)=>(this.onStartTest(event,test))}
+            disabled={this.state.isStarting}
+            aria-busy={this.state.isStarting}
           >
-            Start Test
+            {this.state.isStarting ? <><CircularProgress size={18} color="inherit" style={{ marginRight: 8 }} />Preparing exam…</> : 'Start Test'}
           </Button>
           <Button 
             variant="outlined" 
             className={this.props.classes.backBtn}
             onClick={(event)=>(this.goBack(event))}
+            disabled={this.state.isStarting}
           >
             Back
           </Button>

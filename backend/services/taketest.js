@@ -2,7 +2,6 @@ var answersheetModel = require('../models/answersheet');
 const questionModel = require('../models/question');
 var testModel = require('../models/test');
 const testRegistrationModel = require('../models/testRegistration');
-const classModel = require('../models/class');
 const { scoreAnswer } = require('./examScoring');
 
 var getTestStatus = (test) => {
@@ -31,16 +30,8 @@ var getAttemptEndTime = (test, startAttemptTime, reassignEndTime) => {
 }
 
 var sortByIds = (questions, questionids) => {
-  var result = [];
-  for(var i in questionids) {
-    for(var j in questions) {
-      if(questionids[i].toString() === questions[j]._id.toString()) {
-        result.push(questions[j]);
-        break;
-      }
-    }
-  }
-  return result;
+  const questionsById = new Map(questions.map(question => [question._id.toString(), question]));
+  return questionids.map(questionId => questionsById.get(questionId.toString())).filter(Boolean);
 }
 
 var getIndex = (questionDetail,questionids) => {
@@ -81,165 +72,125 @@ var calculateMarks = async(questionids, answers, ansid, examFormat) => {
 var startTestForStudent = async(req,res,next)=> {
   var creator = req.user || null;
   if(creator == null || req.user.usertype != 'STUDENT') {
-    res.status(401).json({
+    return res.status(401).json({
       success : false,
       message : "Permissions not granted!"
     })
-  } 
+  }
 
   req.check('testid','empty test id').notEmpty();
-  
 
   var errors = req.validationErrors()
   if(errors) {
-    console.log(errors);
-    res.json({
+    return res.status(400).json({
       success : false,
       message : 'Invalid inputs',
       errors : errors
     })
-    return;
   }
 
-  testModel.findById({_id:req.body.testid}).populate('targetClass')
-  .then(async test => {
-    if(test) {
-      
-        var correctStatus = getTestStatus(test);
-        if(correctStatus !== test.status) {
-          updateStatus(test,correctStatus);
-          test.status = correctStatus;
-        }
-
-        // Check if student has reassigned time
-        let hasReassignedTime = false;
-        let reassignEndTime = null;
-        try {
-           const reg = await testRegistrationModel.findOne({ user: creator._id, test: test._id });
-           if (reg && reg.reassignEndTime && Date.parse(reg.reassignEndTime) > Date.now()) {
-               hasReassignedTime = true;
-               reassignEndTime = reg.reassignEndTime;
-           }
-        } catch (err) {
-           console.log(err);
-        }
-
-        if(test.status === 'TEST_STARTED' || hasReassignedTime) {
-
-          const hasAnyAssignments = await testRegistrationModel.exists({ test: test._id });
-          const userReg = await testRegistrationModel.findOne({ user: creator._id, test: test._id });
-
-          if (hasAnyAssignments) {
-            // Test has explicit student assignments: student MUST be assigned
-            if (!userReg) {
-              return res.json({ success: false, message: "You are not assigned to this test" });
-            }
-            proceedToTest();
-          } else if (test.targetClass) {
-            // No explicit assignments: student must be enrolled in target class
-            const classObj = await classModel.findById(test.targetClass._id || test.targetClass);
-            const isEnrolledInClass = classObj && classObj.students && classObj.students.some(s => s.toString() === creator._id.toString());
-            if (isEnrolledInClass) {
-              if (test.regStartTime && !userReg) {
-                return res.json({ success: false, message: "You are not registered for this test" });
-              }
-              proceedToTest();
-            } else {
-              return res.json({ success: false, message: "You are not enrolled in the class for this test" });
-            }
-          } else {
-            if (test.regStartTime && !userReg) {
-              return res.json({ success: false, message: "You are not registered for this test" });
-            }
-            proceedToTest();
-          }
-
-          function proceedToTest() {
-            answersheetModel.find({student:creator._id,test:req.body.testid})
-            .then(answersheets => {
-              if(answersheets.length > 0) {
-              if(Date.now() > getAttemptEndTime(test,answersheets[0].startTime, reassignEndTime)) {
-                  answersheets[0].completed = true;
-                  answersheetModel.findByIdAndUpdate(answersheets[0]._id, {completed: true})
-                  .then(()=>{
-                    console.log("answer sheet marked compeleted for test "+test._id+" user "+creator._id);
-                    calculateMarks(test.questions,answersheets[0].answers, answersheets[0]._id, test.examFormat || test.targetClass?.examType);
-                  })
-                  .catch((err)=>{
-                    console.log(err);
-                    console.log("could not mark answersheet completed");
-                  })
-                }
-                if(answersheets[0].completed) {
-                  res.json({
-                    success : false,
-                    message : 'you have taken this test'
-                  })
-                } else {
-                  res.json({
-                    success : true,
-                    message : 'test is already started',
-                    answersheet : answersheets[0],
-                    questions : test.questions,
-                    test: test
-                  })
-                }
-              } else {
-                var tempdata = new answersheetModel({
-                  test : req.body.testid,
-                  student : creator._id
-                })
-                tempdata.save((err,newdata)=>{
-                  if (err){
-                    console.log(err);
-                    res.status(500).json({
-                      success : false,
-                      message : "Unable to start test"
-                    })
-                  } else {
-                    res.json({
-                      success : true,
-                      message : 'Test started',
-                      answersheet : newdata,
-                      questions : test.questions,
-                      test: test
-                    })
-                  }
-                })
-              }
-            })
-            .catch(err=>{
-              console.log(err);
-              res.json({
-                success : false,
-                message : "Unable to start test"
-              })
-            })
-          }
-      } else if(test.status === 'TEST_COMPLETE') {
-        res.json({
-          success : false,
-          message : "Test time is over"
-        })
-      } else {
-        res.json({
-          success : false,
-          message : "Test is not started"
-        })
-      }
-    } else {
-      res.json({
-        success : false,
-        message : "Unable to find test"
-      })
+  try {
+    const test = await testModel.findById(req.body.testid).populate({
+      path: 'targetClass',
+      select: 'name examType students'
+    });
+    if (!test) {
+      return res.json({ success: false, message: "Unable to find test" });
     }
-  }).catch(err => {
+
+    const correctStatus = getTestStatus(test);
+    if (correctStatus !== test.status) {
+      testModel.updateOne({ _id: test._id }, { $set: { status: correctStatus } })
+        .catch(err => console.log('Unable to refresh test status:', err));
+    }
+    test.status = correctStatus;
+    const [userReg, hasAnyAssignments] = await Promise.all([
+      testRegistrationModel.findOne({ user: creator._id, test: test._id }),
+      testRegistrationModel.exists({ test: test._id })
+    ]);
+    const reassignEndTime = userReg && userReg.reassignEndTime && Date.parse(userReg.reassignEndTime) > Date.now()
+      ? userReg.reassignEndTime
+      : null;
+
+    if (test.status !== 'TEST_STARTED' && !reassignEndTime) {
+      return res.json({
+        success: false,
+        message: test.status === 'TEST_COMPLETE' ? "Test time is over" : "Test is not started"
+      });
+    }
+
+    if (hasAnyAssignments && !userReg) {
+      return res.json({ success: false, message: "You are not assigned to this test" });
+    }
+
+    if (!hasAnyAssignments && test.targetClass) {
+      const enrolledStudents = test.targetClass.students || [];
+      const isEnrolledInClass = enrolledStudents.some(studentId => studentId.toString() === creator._id.toString());
+      if (!isEnrolledInClass) {
+        return res.json({ success: false, message: "You are not enrolled in the class for this test" });
+      }
+      if (test.regStartTime && !userReg) {
+        return res.json({ success: false, message: "You are not registered for this test" });
+      }
+    } else if (!hasAnyAssignments && test.regStartTime && !userReg) {
+      return res.json({ success: false, message: "You are not registered for this test" });
+    }
+
+    let answersheet = await answersheetModel.findOne({ student: creator._id, test: test._id });
+    const isNewAttempt = !answersheet;
+    if (answersheet && Date.now() > getAttemptEndTime(test, answersheet.startTime, reassignEndTime)) {
+      await answersheetModel.findByIdAndUpdate(answersheet._id, { completed: true });
+      answersheet.completed = true;
+      calculateMarks(test.questions, answersheet.answers, answersheet._id, test.examFormat || test.targetClass?.examType);
+    }
+    if (answersheet && answersheet.completed) {
+      return res.json({ success: false, message: 'you have taken this test' });
+    }
+    if (!answersheet) {
+      answersheet = await new answersheetModel({ test: test._id, student: creator._id }).save();
+    }
+
+    // Fetch only fields used during the test and do it in the same request that
+    // starts/resumes the attempt, instead of making the browser wait for a
+    // second round trip after this endpoint returns.
+    const questionDocs = await questionModel.find({ _id: { $in: test.questions } })
+      .select('body bodyImage options optionImages questionType marks subject')
+      .lean();
+    const questions = sortByIds(questionDocs, test.questions);
+    if (!questions.length || questions.length !== test.questions.length) {
+      return res.status(500).json({ success: false, message: 'Unable to load all questions for this test' });
+    }
+
+    const startTime = answersheet.startTime || new Date();
+    if (!answersheet.startTime) {
+      await answersheetModel.findByIdAndUpdate(answersheet._id, { startTime });
+      answersheet.startTime = startTime;
+    }
+
+    const testForAttempt = {
+      _id: test._id,
+      title: test.title,
+      duration: test.duration,
+      examFormat: test.examFormat,
+      questionCount: questions.length,
+      targetClass: test.targetClass ? {
+        _id: test.targetClass._id,
+        name: test.targetClass.name,
+        examType: test.targetClass.examType
+      } : null
+    };
+
+    return res.json({
+      success: true,
+      message: isNewAttempt ? 'Test started' : 'test is already started',
+      answersheet,
+      questions,
+      test: testForAttempt
+    });
+  } catch (err) {
     console.log(err);
-    res.json({
-      success : false,
-      message : "Unable to start test"
-    })
-  })
+    return res.status(500).json({ success: false, message: "Unable to start test" });
+  }
 }
 
 var getQuestionsAndSetStartTime = async(req,res,next)=> {

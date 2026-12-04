@@ -6,76 +6,49 @@ import { Navigate } from "react-router-dom";
 import store from "../store";
 
 export const startTestAction = (details, test) => {
-  
   return async(dispatch)=> {
-    const response = await axios.post(apis.BASE + apis.START_TEST, details, {
-      headers : {
-        'Authorization' : `Bearer ${Auth.retriveToken()}`
-      }
-    }).catch(err => {
-      console.log(err);
-      return;
-    })
-    if(response.data.success) {
-      console.log(response.data);
-      var addStartTime = (response.data.answersheet.startTime === undefined)
-      const queResponse = await axios.post(apis.BASE + apis.GET_QUESTIONS_TAKETEST,
-        {
-          answersheetid:response.data.answersheet._id,
-          addStartTime:addStartTime,
-          questionid:response.data.questions
-        }, {
-        headers : {
-          'Authorization' : `Bearer ${Auth.retriveToken()}`
-        }
-      }).catch(err => {
-        console.log(err);
-        return;
-      })
-      if(queResponse.data.success) {
-        if(response.data.answersheet.answers.length > 0) {
-          dispatch({
-            type: ActionTypes.START_TEST,
-            payload : {
-              test : response.data.test || test,
-              answersheet : {...response.data.answersheet,startTime:queResponse.data.startTime},
-              questions : queResponse.data.questions
-            }
-          })
-        }
-        else {
-          var emptyAns = new Array(response.data.questions.length).fill(null);
-          dispatch({
-            type: ActionTypes.START_TEST,
-            payload : {
-              test : response.data.test || test,
-              answersheet : {...response.data.answersheet,startTime:queResponse.data.startTime, answers:emptyAns},
-              questions : queResponse.data.questions
-            }
-          })
-        }
-      } else {
+    try {
+      const response = await axios.post(apis.BASE + apis.START_TEST, details, {
+        headers: { 'Authorization': `Bearer ${Auth.retriveToken()}` }
+      });
+      if (!response.data.success) {
         dispatch({
-          type:ActionTypes.SET_ALERT,
-          payload : {
-            isAlert : true,
-            title : "Start Test Error",
-            type : "error",
-            message : queResponse.data.message
+          type: ActionTypes.SET_ALERT,
+          payload: {
+            isAlert: true,
+            title: "Start Test Error",
+            type: "error",
+            message: response.data.message
           }
-        })
+        });
+        return false;
       }
-    } 
-    else {
+
+      const answersheet = response.data.answersheet || {};
+      const questions = response.data.questions || [];
+      const existingAnswers = Array.isArray(answersheet.answers) ? answersheet.answers : [];
+      const answers = existingAnswers.length > 0 ? existingAnswers : new Array(questions.length).fill(null);
       dispatch({
-        type:ActionTypes.SET_ALERT,
-        payload : {
-          isAlert : true,
-          title : "Start Test Error",
-          type : "error",
-          message : response.data.message
+        type: ActionTypes.START_TEST,
+        payload: {
+          test: response.data.test || test,
+          answersheet: { ...answersheet, answers },
+          questions
         }
-      })
+      });
+      return true;
+    } catch (err) {
+      const message = err.response?.data?.message || 'Unable to start the test. Check your connection and try again.';
+      dispatch({
+        type: ActionTypes.SET_ALERT,
+        payload: {
+          isAlert: true,
+          title: "Start Test Error",
+          type: "error",
+          message
+        }
+      });
+      return false;
     }
   }
 }

@@ -513,14 +513,6 @@ class TestPage extends React.Component {
   }
 
   componentDidMount() {
-    try {
-      const elem = document.documentElement;
-      if (elem.requestFullscreen) {
-        elem.requestFullscreen().catch(err => console.log("Fullscreen request failed:", err));
-      }
-    } catch (e) {
-      console.log(e);
-    }
     document.addEventListener("contextmenu", this.handleContextMenu);
     document.addEventListener("copy", this.handleCopy);
     document.addEventListener("keydown", this.handleKeyDown);
@@ -1074,7 +1066,7 @@ class TestPage extends React.Component {
                 const isJeeAdvancedModal = format.includes('advanced-paper-') || className.includes('jee advanced paper');
                 const isJeeModal = !isJeeAdvancedModal && (className.includes('jee') || examTypeStr.includes('jee'));
                 const isNeetModal = className.includes('neet') || examTypeStr.includes('neet');
-                const totalQ = this.props.taketest?.test?.questions?.length || 0;
+                const totalQ = this.props.taketest?.test?.questionCount || this.props.taketest?.test?.questions?.length || 0;
                 const durationMins = (this.props.taketest?.test?.duration || 0) / 60;
 
                 if (isJeeAdvancedModal) {
