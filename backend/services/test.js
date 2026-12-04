@@ -7,6 +7,12 @@ const subjectModel = require('../models/subject');
 const { uploadFile, deleteFile } = require('./cloudinary');
 const { getSection } = require('./examScoring');
 
+const getJeeAdvancedSubject = (format, questionIndex) => {
+  if (!['JEE-Advanced-Paper-1', 'JEE-Advanced-Paper-2'].includes(format)) return null;
+  const questionsPerSubject = format === 'JEE-Advanced-Paper-1' ? 16 : 18;
+  return ['Mathematics', 'Physics', 'Chemistry'][Math.floor(questionIndex / questionsPerSubject)] || null;
+};
+
 /**
  * Resolve clean, deduplicated subject display names from populated or queried subject docs.
  * Normalizes Math/Maths -> Mathematics (and Bio -> Biology) when duplicates exist or for JEE/NEET classes.
@@ -981,14 +987,16 @@ var addExamQuestion = async (req, res, next) => {
     const classExamType = test.targetClass ? (test.targetClass.examType || null) : null;
     const format = test.examFormat || classExamType;
     const questionIndex = test.questions.length;
+    const advancedSubject = getJeeAdvancedSubject(format, questionIndex);
+    if (advancedSubject) finalSubject = null;
     const advancedSection = getSection(format, questionIndex);
     const finalQuestionType = advancedSection ? advancedSection.type : (questionType || 'SINGLE');
     const finalMarks = advancedSection ? advancedSection.positive : parseInt(marks);
     if (!finalSubject) {
-      let subjName = req.body.subjectName ? req.body.subjectName.trim() : null;
-      let qIndex = req.body.questionIndex !== undefined && req.body.questionIndex !== ''
+      let subjName = advancedSubject || (req.body.subjectName ? req.body.subjectName.trim() : null);
+      let qIndex = advancedSubject ? questionIndex : (req.body.questionIndex !== undefined && req.body.questionIndex !== ''
         ? parseInt(req.body.questionIndex)
-        : test.questions.length;
+        : test.questions.length);
 
       if (!subjName && classExamType === 'JEE-Mains') {
         subjName = 'Physics';
@@ -1084,8 +1092,8 @@ var addExamQuestion = async (req, res, next) => {
     if (classExamType === 'NEET' && test.questions.length >= 180) {
         return res.json({ success: false, message: "NEET test can only have a maximum of 180 questions." });
     }
-    if (classExamType === 'JEE-Advanced-Paper-1' && test.questions.length >= 16) return res.json({ success: false, message: "JEE Advanced Paper 1 has 16 questions." });
-    if (classExamType === 'JEE-Advanced-Paper-2' && test.questions.length >= 18) return res.json({ success: false, message: "JEE Advanced Paper 2 has 18 questions." });
+    if (format === 'JEE-Advanced-Paper-1' && test.questions.length >= 48) return res.json({ success: false, message: "JEE Advanced Paper 1 has 48 questions (16 per subject)." });
+    if (format === 'JEE-Advanced-Paper-2' && test.questions.length >= 54) return res.json({ success: false, message: "JEE Advanced Paper 2 has 54 questions (18 per subject)." });
 
     // Create the new question
     const newQuestion = new questionModel({
@@ -1132,12 +1140,16 @@ var editExamQuestion = async (req, res, next) => {
       return res.status(404).json({ success: false, message: "Question not found" });
     }
 
-    const test = await testModel.findById(testId);
+    const test = await testModel.findById(testId).populate({
+      path: 'targetClass',
+      populate: { path: 'subjects' }
+    });
     if (!test) {
       return res.status(404).json({ success: false, message: "Test not found" });
     }
     const questionIndex = test.questions.findIndex(id => id.toString() === questionId.toString());
-    const sectionRules = getSection(test.examFormat, questionIndex);
+    const format = test.examFormat || (test.targetClass && test.targetClass.examType);
+    const sectionRules = getSection(format, questionIndex);
     const finalQuestionType = sectionRules ? sectionRules.type : (questionType || 'SINGLE');
     const finalMarks = sectionRules ? sectionRules.positive : parseInt(marks);
 
@@ -1258,11 +1270,25 @@ var editExamQuestion = async (req, res, next) => {
     question.answer = answer;
     question.questionType = finalQuestionType;
     question.marks = finalMarks;
-    if (subjectName && test.examFormat) {
-      const subject = await subjectModel.findOne({
-        name: { $regex: new RegExp('^\\s*' + subjectName.trim() + '\\s*$', 'i') },
-        ...(test.organizationId ? { organizationId: test.organizationId } : {})
-      });
+    const finalSubjectName = getJeeAdvancedSubject(format, questionIndex) || subjectName;
+    if (finalSubjectName && format) {
+      const subjectAliases = ['Mathematics', 'Maths', 'Math'].includes(finalSubjectName)
+        ? ['Mathematics', 'Maths', 'Math']
+        : [finalSubjectName];
+      let subject = test.targetClass?.subjects?.find(classSubject =>
+        subjectAliases.some(alias => (classSubject.name || classSubject.subject || '').trim().toLowerCase() === alias.toLowerCase())
+      );
+      const subjectRegex = new RegExp('^\\s*(' + subjectAliases.join('|') + ')\\s*$', 'i');
+      const organizationId = test.organizationId || req.user.organizationId || null;
+      if (!subject) {
+        subject = await subjectModel.findOne({
+          name: { $regex: subjectRegex },
+          ...(organizationId ? { organizationId } : {})
+        });
+      }
+      if (!subject && organizationId) {
+        subject = await subjectModel.findOne({ name: { $regex: subjectRegex } });
+      }
       if (subject) question.subject = subject._id;
     }
     question.difficulty = difficulty || 'MEDIUM';

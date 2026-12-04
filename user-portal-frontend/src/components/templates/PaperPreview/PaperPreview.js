@@ -308,7 +308,7 @@ class PaperPreview extends Component {
         <div style={{ marginTop: '20px' }}>
           {questions.map((q, i) => (
             <div key={q._id} className={classes.questionItem}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="teacher-preview-question-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <Typography variant="h6">Question {i + 1} ({q.marks} Marks)</Typography>
                   {q.isPyq && (

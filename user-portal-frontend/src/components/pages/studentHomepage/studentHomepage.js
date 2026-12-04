@@ -138,6 +138,7 @@ class StudentHomepage extends React.Component{
     } else if(this.props.user.userDetails.type !== 'STUDENT') {
       return (<Navigate to='/'/>);
     }
+    const studentName = this.props.user.userDetails.username || this.props.user.userDetails.name || 'Student';
     return(
       <div className="student-portal" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
         <div style={{ flex: 1 }}>
@@ -158,11 +159,8 @@ class StudentHomepage extends React.Component{
               </IconButton>
               <div className="student-brand">
                 <div className="student-brand-mark">EP</div>
-                <Typography variant='h5' className="student-brand-title">Exam Portal</Typography>
+                <Typography variant='h5' className="student-brand-title">{studentName}</Typography>
               </div>
-              <Hidden smDown>
-                <div className="student-greeting">Welcome back, {this.props.user.userDetails.username}</div>
-              </Hidden>
             </Toolbar>
           </AppBar>
           <div className={`${this.props.classes.addHeight} student-toolbar-spacer`}></div>

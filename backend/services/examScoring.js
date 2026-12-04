@@ -15,7 +15,10 @@ const paper2Sections = [
 const getSection = (format, index) => {
   const sections = format === 'JEE-Advanced-Paper-1' ? paper1Sections :
     format === 'JEE-Advanced-Paper-2' ? paper2Sections : null;
-  return sections && sections.find(section => index < section.end);
+  if (!sections) return null;
+  const questionsPerSubject = format === 'JEE-Advanced-Paper-1' ? 16 : 18;
+  const subjectQuestionIndex = index % questionsPerSubject;
+  return sections.find(section => subjectQuestionIndex < section.end);
 };
 
 const asArray = value => (Array.isArray(value) ? value :

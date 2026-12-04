@@ -727,7 +727,14 @@ class TestPage extends React.Component {
     let testSubject = taketest.test.title;
     let subjectTabs = null;
     if (isJeeAdvanced) {
-      testSubject = 'JEE Advanced';
+      const paper1 = format.includes('paper-1');
+      const questionsPerSubject = paper1 ? 16 : 18;
+      const advancedSubjects = ['Mathematics', 'Physics', 'Chemistry'];
+      testSubject = advancedSubjects[Math.floor(this.state.curIndex / questionsPerSubject)] || 'Chemistry';
+      subjectTabs = advancedSubjects.map((label, subjectIndex) => ({
+        label,
+        startIdx: subjectIndex * questionsPerSubject
+      })).filter(tab => tab.startIdx < totalQuestions);
     } else if (isJee) {
       if (this.state.curIndex < 25) testSubject = 'Physics';
       else if (this.state.curIndex < 50) testSubject = 'Chemistry';
@@ -780,9 +787,8 @@ class TestPage extends React.Component {
             {subjectTabs && subjectTabs.length > 0 ? (
               subjectTabs.map((tab) => {
                 const isActive =
-                  (tab.label === 'Physics' && testSubject === 'Physics') ||
-                  (tab.label === 'Chemistry' && testSubject === 'Chemistry') ||
-                  ((tab.label === 'Maths' || tab.label === 'Biology') && (testSubject === 'Mathematics' || testSubject === 'Biology'));
+                  tab.label === testSubject ||
+                  (tab.label === 'Maths' && testSubject === 'Mathematics');
                 return (
                   <div
                     key={tab.label}
@@ -1033,18 +1039,24 @@ class TestPage extends React.Component {
 
                 if (isJeeAdvancedModal) {
                   const paper1 = format.includes('paper-1') || className.includes('paper 1');
+                  const questionsPerSubject = paper1 ? 16 : 18;
+                  const totalPaperQuestions = questionsPerSubject * 3;
+                  const mathEnd = questionsPerSubject;
+                  const physicsStart = mathEnd + 1;
+                  const physicsEnd = questionsPerSubject * 2;
+                  const chemistryStart = physicsEnd + 1;
                   return (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                       <Typography variant="h6" style={{ color: '#172554', fontWeight: 800 }}>JEE Advanced Paper {paper1 ? '1' : '2'} · Candidate instructions</Typography>
-                      <Typography variant="body2">Physics, Chemistry and Mathematics · 60 marks · {durationMins} minutes. Move between questions using the question palette. Use the on-screen numeric keypad for numerical answers and review the palette before submission.</Typography>
-                      <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)', border: '1px solid rgba(255,255,255,.9)' }}><strong>Section 1 · Q1–4:</strong> Single choice, +3 correct, −1 incorrect, 0 unanswered.</div>
-                      <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)', border: '1px solid rgba(255,255,255,.9)' }}><strong>Section 2 · {paper1 ? 'Q5–8' : 'Q5–9'}:</strong> +4 for all correct options; +3 when all four are correct and you select exactly three; +2 when at least three are correct and you select two correct options; +1 when at least two are correct and you select one correct option; 0 unanswered; −1 for all other combinations.</div>
+                      <Typography variant="body2">{totalPaperQuestions} questions · 180 marks · {durationMins} minutes. Subject blocks are Mathematics (Q1–{mathEnd}), Physics (Q{physicsStart}–{physicsEnd}), then Chemistry (Q{chemistryStart}–{totalPaperQuestions}). Move between questions using the subject tabs and question palette. Use the on-screen numeric keypad for numerical answers and review the palette before submission.</Typography>
+                      <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)', border: '1px solid rgba(255,255,255,.9)' }}><strong>Within each subject · Section 1 · Q1–4:</strong> Single choice, +3 correct, −1 incorrect, 0 unanswered.</div>
+                      <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)', border: '1px solid rgba(255,255,255,.9)' }}><strong>Within each subject · Section 2 · {paper1 ? 'Q5–8' : 'Q5–9'}:</strong> +4 for all correct options; +3 when all four are correct and you select exactly three; +2 when at least three are correct and you select two correct options; +1 when at least two are correct and you select one correct option; 0 unanswered; −1 for all other combinations.</div>
                       {paper1 ? <>
-                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Section 3 · Q9–12:</strong> Numerical, +4 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
-                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Section 4 · Q13–16:</strong> Match list, choose one listed combination; +4 correct, −1 incorrect and 0 unanswered.</div>
+                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Within each subject · Section 3 · Q9–12:</strong> Numerical, +4 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
+                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Within each subject · Section 4 · Q13–16:</strong> Match list, choose one listed combination; +4 correct, −1 incorrect and 0 unanswered.</div>
                       </> : <>
-                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Section 3 · Q10–14:</strong> Numerical, +4 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
-                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Section 4 · Q15–18:</strong> Numerical, +2 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
+                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Within each subject · Section 3 · Q10–14:</strong> Numerical, +4 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
+                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Within each subject · Section 4 · Q15–18:</strong> Numerical, +2 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
                       </>}
                       <div style={{ padding: 14, borderRadius: 14, background: 'rgba(224,231,255,.72)' }}><strong>Submission:</strong> Your saved responses are submitted when the timer ends. You can submit earlier using the Submit button.</div>
                     </div>

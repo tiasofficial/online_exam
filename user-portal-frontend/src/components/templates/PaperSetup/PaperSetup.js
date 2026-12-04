@@ -135,7 +135,6 @@ class PaperSetup extends Component {
       hasShownRules: false,
       targetClassName: props.targetClassName || null,
       targetClassSubjects: [],
-      selectedAdvancedSubject: '',
       submitting: false,
 
       // Navigation & Editing state
@@ -192,20 +191,25 @@ class PaperSetup extends Component {
   getAdvancedSection = (index) => {
     const p1 = this.state.targetClassName === 'JEE-Advanced-Paper-1';
     const p2 = this.state.targetClassName === 'JEE-Advanced-Paper-2';
-    if (p1) return index < 4 ? { type: 'SINGLE', marks: 3 } : index < 8 ? { type: 'MULTIPLE', marks: 4 } : index < 12 ? { type: 'NUMERICAL', marks: 4 } : index < 16 ? { type: 'SINGLE', marks: 4 } : null;
-    if (p2) return index < 4 ? { type: 'SINGLE', marks: 3 } : index < 9 ? { type: 'MULTIPLE', marks: 4 } : index < 14 ? { type: 'NUMERICAL', marks: 4 } : index < 18 ? { type: 'NUMERICAL', marks: 2 } : null;
+    const subjectQuestionIndex = index % (p1 ? 16 : 18);
+    if (p1) return subjectQuestionIndex < 4 ? { type: 'SINGLE', marks: 3 } : subjectQuestionIndex < 8 ? { type: 'MULTIPLE', marks: 4 } : subjectQuestionIndex < 12 ? { type: 'NUMERICAL', marks: 4 } : { type: 'SINGLE', marks: 4 };
+    if (p2) return subjectQuestionIndex < 4 ? { type: 'SINGLE', marks: 3 } : subjectQuestionIndex < 9 ? { type: 'MULTIPLE', marks: 4 } : subjectQuestionIndex < 14 ? { type: 'NUMERICAL', marks: 4 } : { type: 'NUMERICAL', marks: 2 };
     return null;
   }
 
   getTotalExamQuestionsCount = () => {
     if (this.state.targetClassName === 'JEE-Mains') return 75;
     if (this.state.targetClassName === 'NEET') return 180;
-    if (this.state.targetClassName === 'JEE-Advanced-Paper-1') return 16;
-    if (this.state.targetClassName === 'JEE-Advanced-Paper-2') return 18;
+    if (this.state.targetClassName === 'JEE-Advanced-Paper-1') return 48;
+    if (this.state.targetClassName === 'JEE-Advanced-Paper-2') return 54;
     return Math.max(this.state.questions.length + 5, 20);
   }
 
   getSubjectForIndex = (index) => {
+    if (this.isAdvancedExam()) {
+      const questionsPerSubject = this.state.targetClassName === 'JEE-Advanced-Paper-1' ? 16 : 18;
+      return ['Mathematics', 'Physics', 'Chemistry'][Math.floor(index / questionsPerSubject)] || '';
+    }
     if (this.state.targetClassName === 'JEE-Mains') {
       if (index < 25) return 'Physics';
       if (index < 50) return 'Chemistry';
@@ -240,7 +244,6 @@ class PaperSetup extends Component {
       const opts = existingQ.options || [' ', '  ', '   ', '    '];
       this.setState({
         selectedQIndex: index,
-        selectedAdvancedSubject: existingQ.subjectName || '',
         editingQuestionId: existingQ._id,
         body: existingQ.body || '',
         bodyImage: null,
@@ -268,7 +271,6 @@ class PaperSetup extends Component {
       const expectedType = this.getExpectedQTypeForIndex(index);
       this.setState({
         selectedQIndex: index,
-        selectedAdvancedSubject: '',
         editingQuestionId: null,
         body: '',
         bodyImage: null,
@@ -392,8 +394,8 @@ class PaperSetup extends Component {
       this.props.setAlert({ isAlert: true, type: 'error', title: 'Error', message: 'Please select or provide a correct answer.' });
       return;
     }
-    if (this.isAdvancedExam() && !this.state.selectedAdvancedSubject) {
-      this.props.setAlert({ isAlert: true, type: 'error', title: 'Question subject required', message: 'Choose Physics, Chemistry or Mathematics for this question.' });
+    if (this.isAdvancedExam() && !this.getSubjectForIndex(this.state.selectedQIndex)) {
+      this.props.setAlert({ isAlert: true, type: 'error', title: 'Question subject unavailable', message: 'The subject is assigned by the question number for JEE Advanced.' });
       return;
     }
 
@@ -406,8 +408,6 @@ class PaperSetup extends Component {
     if (currentSubjectName) {
       formData.append('subjectName', currentSubjectName);
       formData.append('questionIndex', this.state.selectedQIndex);
-    } else if (this.isAdvancedExam() && this.state.selectedAdvancedSubject) {
-      formData.append('subjectName', this.state.selectedAdvancedSubject);
     }
     if (this.isAdvancedExam()) formData.append('questionIndex', this.state.selectedQIndex);
     formData.append('body', this.state.body);
@@ -616,22 +616,22 @@ class PaperSetup extends Component {
 
             {targetClassName === 'JEE-Advanced-Paper-1' || targetClassName === 'JEE-Advanced-Paper-2' ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <Typography variant="h6" style={{ color: '#0f172a', fontWeight: 'bold' }}>{targetClassName === 'JEE-Advanced-Paper-1' ? 'JEE Advanced Paper 1 · 16 Questions · 60 Marks' : 'JEE Advanced Paper 2 · 18 Questions · 60 Marks'}</Typography>
-                <Typography variant="body2">Subjects are Physics, Chemistry and Mathematics. Assign each question to the right subject when adding it; section question types and marks are fixed by position.</Typography>
+                <Typography variant="h6" style={{ color: '#0f172a', fontWeight: 'bold' }}>{targetClassName === 'JEE-Advanced-Paper-1' ? 'JEE Advanced Paper 1 · 48 Questions · 180 Marks' : 'JEE Advanced Paper 2 · 54 Questions · 180 Marks'}</Typography>
+                <Typography variant="body2">Questions are grouped by subject: Mathematics first ({targetClassName.endsWith('1') ? '1–16' : '1–18'}), Physics second ({targetClassName.endsWith('1') ? '17–32' : '19–36'}), and Chemistry last ({targetClassName.endsWith('1') ? '33–48' : '37–54'}). The subject is locked by question number. Each subject repeats the section pattern below and carries 60 marks.</Typography>
                 <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
-                  <Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 1 · Q1–4 · Single choice · +3 correct / −1 incorrect / 0 unanswered</Typography>
+                  <Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 1 · Q1–4 · Single choice · +3 correct / −1 incorrect / 0 unanswered</Typography>
                   <Typography variant="body2">Select exactly one of four options.</Typography>
                 </div>
                 <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
-                  <Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 2 · {targetClassName.endsWith('1') ? 'Q5–8' : 'Q5–9'} · Multiple select · +4 exact, +3/+2/+1 partial, −1 other attempted combinations, 0 unanswered</Typography>
+                  <Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 2 · {targetClassName.endsWith('1') ? 'Q5–8' : 'Q5–9'} · Multiple select · +4 exact, +3/+2/+1 partial, −1 other attempted combinations, 0 unanswered</Typography>
                   <Typography variant="body2">+3 when all four options are correct and exactly three are selected; +2 when at least three are correct and two correct options are selected; +1 when at least two are correct and one correct option is selected. Unanswered: 0. All other combinations: −1.</Typography>
                 </div>
                 {targetClassName.endsWith('1') ? <>
-                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 3 · Q9–12 · Numerical · +4 correct / 0 otherwise</Typography><Typography variant="body2">Accepted values are compared to two decimal places using the on-screen numeric keypad.</Typography></div>
-                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 4 · Q13–16 · Single choice · +4 correct / −1 incorrect / 0 unanswered</Typography><Typography variant="body2">The supplied paper describes match-list questions with four answer combinations.</Typography></div>
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 3 · Q9–12 · Numerical · +4 correct / 0 otherwise</Typography><Typography variant="body2">Accepted values are compared to two decimal places using the on-screen numeric keypad.</Typography></div>
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 4 · Q13–16 · Single choice · +4 correct / −1 incorrect / 0 unanswered</Typography><Typography variant="body2">The supplied paper describes match-list questions with four answer combinations.</Typography></div>
                 </> : <>
-                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 3 · Q10–14 · Numerical · +4 correct / 0 otherwise</Typography><Typography variant="body2">Use the on-screen numeric keypad; answers with more than two decimals are reduced to two decimal places.</Typography></div>
-                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Section 4 · Q15–18 · Numerical · +2 correct / 0 otherwise</Typography><Typography variant="body2">These are two shared-stem pairs. Use the on-screen numeric keypad; answers are evaluated to two decimal places.</Typography></div>
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 3 · Q10–14 · Numerical · +4 correct / 0 otherwise</Typography><Typography variant="body2">Use the on-screen numeric keypad; answers with more than two decimals are reduced to two decimal places.</Typography></div>
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 4 · Q15–18 · Numerical · +2 correct / 0 otherwise</Typography><Typography variant="body2">These are two shared-stem pairs. Use the on-screen numeric keypad; answers are evaluated to two decimal places.</Typography></div>
                 </>}
                 <Typography variant="caption" color="textSecondary">Source basis: supplied Paper 1 and Paper 2 scans. For Paper 2 Section 2, scoring follows the official JEE Advanced 2026 Paper 2 key because that page is missing from the supplied scan.</Typography>
               </div>
@@ -702,7 +702,7 @@ class PaperSetup extends Component {
                   )}
                 </div>
                 <TextField fullWidth multiline rows={3} label="Question Text" name="body" value={this.state.body} onChange={this.handleInputChange} margin="normal" variant="outlined" placeholder="Type the question content..." />
-                {this.isAdvancedExam() && <FormControl variant="outlined" fullWidth required style={{ marginTop: 8 }}><InputLabel>Question Subject</InputLabel><Select value={this.state.selectedAdvancedSubject} onChange={e => this.setState({ selectedAdvancedSubject: e.target.value })} label="Question Subject" required><MenuItem value="Physics">Physics</MenuItem><MenuItem value="Chemistry">Chemistry</MenuItem><MenuItem value="Mathematics">Mathematics</MenuItem></Select></FormControl>}
+                {this.isAdvancedExam() && <FormControl variant="outlined" fullWidth required style={{ marginTop: 8 }}><InputLabel>Question Subject (Locked)</InputLabel><Select value={currentSubjectName} label="Question Subject (Locked)" disabled><MenuItem value="Mathematics">Mathematics</MenuItem><MenuItem value="Physics">Physics</MenuItem><MenuItem value="Chemistry">Chemistry</MenuItem></Select></FormControl>}
                 {this.renderImageUpload('bodyImage', 'Question Image')}
               </div>
               

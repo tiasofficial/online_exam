@@ -345,7 +345,8 @@
   .student-portal .student-appbar { height: 58px !important; }
   .student-portal .student-toolbar { min-height: 58px; padding: 0 12px; gap: 9px; }
   .student-portal .student-brand-mark { width: 34px; height: 34px; flex-basis: 34px; border-radius: 11px; }
-  .student-portal .student-brand-title { font-size: 1.08rem; }
+  .student-portal .student-brand { max-width: calc(100vw - 92px); flex: 0 1 auto; }
+  .student-portal .student-brand-title { max-width: calc(100vw - 140px); font-size: 1.08rem; }
   .student-portal .student-body { min-height: calc(100vh - 58px); }
   .student-portal .student-toolbar-spacer { height: 58px; flex-basis: 58px; }
   .student-drawer-paper { top: 58px !important; height: calc(100% - 58px) !important; }

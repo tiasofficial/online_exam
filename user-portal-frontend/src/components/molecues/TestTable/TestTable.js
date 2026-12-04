@@ -292,7 +292,7 @@ class TestTable extends React.Component {
 
   render() {
     return(<div className={this.props.classes.tableBorder}>
-      <TableContainer component={Paper} className={this.props.classes.table}>
+      <TableContainer component={Paper} className={`${this.props.classes.table || ''} teacher-card-table teacher-test-list-table`}>
         <Table sx={{ minWidth: 650 }} aria-label="simple table">
           <TableHead >
             <TableRow>
@@ -305,10 +305,10 @@ class TestTable extends React.Component {
           <TableBody>
             {this.props.testlist.map((test,index)=>(
               <TableRow key={index}>
-                <TableCell>{index+1}</TableCell>
-                <TableCell onClick={(event)=>(this.onTestClick(event,test._id))} style={{cursor:'pointer', color:'blue', textDecoration:'underline'}}>{test.title}</TableCell>
-                <TableCell>{test.status}</TableCell>
-                <TableCell>
+                <TableCell data-label="No.">{index+1}</TableCell>
+                <TableCell data-label="Test" onClick={(event)=>(this.onTestClick(event,test._id))} style={{cursor:'pointer', color:'blue', textDecoration:'underline'}}>{test.title}</TableCell>
+                <TableCell data-label="Status">{test.status}</TableCell>
+                <TableCell data-label="Actions">
                   <Button variant="outlined" color="primary" onClick={(event) => this.onPreviewClick(event, test._id, test.title)} style={{marginRight: '10px'}}>
                     Preview
                   </Button>
@@ -395,6 +395,7 @@ class TestTable extends React.Component {
         <DialogTitle>Results - {this.state.resultsTestTitle} ({this.state.resultsTargetClass})</DialogTitle>
         <DialogContent dividers>
           {this.state.resultsData && this.state.resultsData.length > 0 ? (
+            <TableContainer component={Paper} className="teacher-card-table teacher-results-table">
             <Table size="small">
               <TableHead>
                 <TableRow>
@@ -408,11 +409,11 @@ class TestTable extends React.Component {
               <TableBody>
                 {this.state.resultsData.map((res) => (
                   <TableRow key={res._id}>
-                    <TableCell>{res.rank}</TableCell>
-                    <TableCell>{res.studentName}</TableCell>
-                    <TableCell>{res.studentEmail}</TableCell>
-                    <TableCell>{res.score}</TableCell>
-                    <TableCell>
+                    <TableCell data-label="Rank">{res.rank}</TableCell>
+                    <TableCell data-label="Student Name">{res.studentName}</TableCell>
+                    <TableCell data-label="Email">{res.studentEmail}</TableCell>
+                    <TableCell data-label="Score">{res.score}</TableCell>
+                    <TableCell data-label="Actions">
                       <Button variant="outlined" color="primary" size="small" onClick={() => this.onDownloadPdfClick(res._id)}>
                         Download PDF
                       </Button>
@@ -421,6 +422,7 @@ class TestTable extends React.Component {
                 ))}
               </TableBody>
             </Table>
+            </TableContainer>
           ) : (
             <p>No results found for this test.</p>
           )}

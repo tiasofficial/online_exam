@@ -157,7 +157,7 @@ const ClassManagement = ({
     return (
       <div style={{ marginBottom: '20px' }}>
         {/* Section header */}
-        <div style={{
+        <div className="teacher-class-section-header" style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           padding: '8px 12px', borderRadius: '8px 8px 0 0',
           background: cs.badgeBg, borderLeft: `4px solid ${cs.border}`
@@ -328,7 +328,7 @@ const ClassManagement = ({
               background: '#f8fafc', borderRadius: '10px', padding: '16px',
               border: '1px solid #e2e8f0'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+              <div className="teacher-class-detail-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
                 <Typography variant="subtitle1" style={{ fontWeight: '700', color: '#334155', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <GroupIcon fontSize="small" style={{ color: cs.badge }} /> Students
                 </Typography>
@@ -376,7 +376,7 @@ const ClassManagement = ({
               background: '#f8fafc', borderRadius: '10px', padding: '16px',
               border: '1px solid #e2e8f0'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+              <div className="teacher-class-detail-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
                 <Typography variant="subtitle1" style={{ fontWeight: '700', color: '#334155' }}>
                   📚 Subjects
                 </Typography>
@@ -437,7 +437,7 @@ const ClassManagement = ({
 
   // ─── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div style={{ padding: '24px', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
+    <div className="teacher-class-management" style={{ padding: '24px', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
       {/* Page title */}
       <div style={{ marginBottom: '28px' }}>
         <Typography variant="h4" style={{ fontWeight: '800', color: '#1e293b' }}>Class Management</Typography>

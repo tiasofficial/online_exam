@@ -343,14 +343,14 @@ class ViewTest extends React.Component {
         )}
       
         {/* ASSIGNED STUDENTS SECTION */}
-        <div style={{ marginTop: '40px', textAlign: 'left', padding: '0 20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+        <div className="teacher-assigned-students" style={{ marginTop: '40px', textAlign: 'left', padding: '0 20px' }}>
+          <div className="teacher-assigned-students-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
             <Typography variant="h5">Assigned Students</Typography>
             <Button size="small" variant="outlined" color="primary" onClick={this.fetchAssignedStudents} disabled={this.state.loadingAssigned}>
               {this.state.loadingAssigned ? "Loading..." : "🔄 Refresh List"}
             </Button>
           </div>
-          <TableContainer component={Paper}>
+          <TableContainer component={Paper} className="teacher-card-table teacher-assigned-students-table">
             <Table>
               <TableHead>
                 <TableRow>
@@ -365,12 +365,12 @@ class ViewTest extends React.Component {
               <TableBody>
                 {(this.state.assignedStudents || []).map((s, idx) => (
                   <TableRow key={idx}>
-                    <TableCell>{s.name}</TableCell>
-                    <TableCell>{s.email}</TableCell>
-                    <TableCell>{s.completed ? 'Completed' : s.started ? 'In Progress' : 'Not Started'}</TableCell>
-                    <TableCell>{s.score}</TableCell>
-                    <TableCell>{s.reassignEndTime ? new Date(s.reassignEndTime).toLocaleString() : 'N/A'}</TableCell>
-                    <TableCell>
+                    <TableCell data-label="Student">{s.name}</TableCell>
+                    <TableCell data-label="Email">{s.email}</TableCell>
+                    <TableCell data-label="Status">{s.completed ? 'Completed' : s.started ? 'In Progress' : 'Not Started'}</TableCell>
+                    <TableCell data-label="Score">{s.score}</TableCell>
+                    <TableCell data-label="Reassign End Time">{s.reassignEndTime ? new Date(s.reassignEndTime).toLocaleString() : 'N/A'}</TableCell>
+                    <TableCell data-label="Actions">
                       <Button variant="contained" color="secondary" size="small" onClick={() => this.setState({
                         openReassign: true, reassignStudentId: s.id, reassignStudentName: s.name, reassignEndTime: ''
                       })}>Reassign</Button>
@@ -378,7 +378,7 @@ class ViewTest extends React.Component {
                   </TableRow>
                 ))}
                 {(this.state.assignedStudents || []).length === 0 && (
-                  <TableRow><TableCell colSpan={6} align="center">No students assigned</TableCell></TableRow>
+                  <TableRow><TableCell data-label="Students" colSpan={6} align="center">No students assigned</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>

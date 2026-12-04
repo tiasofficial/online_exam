@@ -192,6 +192,17 @@
 .teacher-portal img, .teacher-portal video, .teacher-portal canvas { max-width: 100%; }
 .teacher-portal pre { max-width: 100%; overflow-x: auto; }
 
+.teacher-portal-content .MuiButton-root {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.teacher-portal-content [class*="modalStyle"] {
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px);
+}
+
 .teacher-portal-footer {
   margin-left: 248px;
   padding: 18px 24px;
@@ -217,6 +228,32 @@
   .teacher-portal-footer { margin-left: 0; }
   .teacher-portal .MuiGrid-container { width: 100%; margin-left: 0; }
   .teacher-portal .MuiGrid-item { max-width: 100%; }
+  .teacher-portal-content [class*="optionInput"],
+  .teacher-portal-content [class*="inputfield"],
+  .teacher-portal-content [class*="questionInput"],
+  .teacher-portal-content [class*="formControl"] {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100%;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+  .teacher-portal-content .MuiFormGroup-root { min-width: 0; flex-wrap: wrap; }
+  .teacher-portal-content .MuiFormControlLabel-root { max-width: 100%; margin-right: 8px; }
+  .teacher-portal-content .MuiFormControlLabel-label { overflow-wrap: anywhere; }
+  .teacher-portal-content .MuiDialogActions-root { flex-wrap: wrap; }
+  .teacher-portal-content .MuiDialogActions-root .MuiButton-root { flex: 1 1 120px; }
+  .teacher-portal-content [class*="btnContainer"] { flex-wrap: wrap; gap: 8px; }
+  .teacher-class-management { padding: 14px !important; }
+  .teacher-class-section-header,
+  .teacher-class-detail-heading,
+  .teacher-assigned-students-heading,
+  .teacher-preview-question-heading { flex-wrap: wrap; gap: 8px; }
+  .teacher-class-section-header > *,
+  .teacher-class-detail-heading > *,
+  .teacher-assigned-students-heading > * { min-width: 0; }
+  .teacher-assigned-students { padding: 0 !important; }
+  .teacher-preview-question-heading > div { flex-wrap: wrap; }
 }
 
 @media (max-width: 520px) {
@@ -230,4 +267,114 @@
   .teacher-portal .teacher-dashboard .MuiListItemText-secondary { padding-right: 54px; }
   .teacher-portal .MuiDialog-paper { width: calc(100% - 20px); margin: 10px; }
   .teacher-portal-footer { padding: 14px; font-size: 0.8rem; }
+  .teacher-class-management .MuiTypography-h4 { font-size: 1.5rem; }
+}
+
+/* MUI Modal portals mount outside .teacher-portal, so size its preview modal
+   by viewport instead of the fixed desktop width on phones. */
+@media (max-width: 520px) {
+  [class*="makeStyles-modalStyle"] {
+    box-sizing: border-box;
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+    padding: 16px !important;
+  }
+}
+
+@media (max-width: 680px) {
+  .teacher-card-table.MuiTableContainer-root {
+    overflow: visible !important;
+    padding: 0;
+    border: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .teacher-card-table .MuiTable-root {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .teacher-card-table .MuiTableHead-root { display: none; }
+  .teacher-card-table .MuiTableBody-root { display: block; width: 100%; }
+
+  .teacher-card-table .MuiTableBody-root > .MuiTableRow-root {
+    display: block;
+    width: 100%;
+    margin: 0 0 12px;
+    overflow: hidden;
+    border: 1px solid #dbe3f0;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 5px 16px rgba(30, 41, 59, .07);
+  }
+
+  .teacher-card-table .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label] {
+    display: grid;
+    grid-template-columns: minmax(82px, .38fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid #edf1f7;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .teacher-card-table .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label]::before {
+    content: attr(data-label);
+    color: #52627a;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+    line-height: 1.45;
+    text-transform: uppercase;
+  }
+
+  .teacher-card-table .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label="Test"],
+  .teacher-card-table .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label="Question"] {
+    color: #27388f;
+    font-weight: 700;
+  }
+
+  .teacher-card-table .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label="Actions"] {
+    display: block;
+    padding: 10px 12px 12px;
+    border-bottom: 0;
+  }
+
+  .teacher-card-table .MuiTableCell-root[data-label="Actions"]::before {
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .teacher-card-table .MuiTableCell-root[data-label="Actions"] .MuiButton-root {
+    min-width: 0;
+    min-height: 40px;
+    margin: 0 6px 6px 0 !important;
+    padding: 6px 10px;
+  }
+
+  .teacher-question-list-table .MuiTableCell-root[data-label="Actions"] .MuiButton-root {
+    width: 100%;
+    margin: 0 !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .teacher-portal .teacher-portal-welcome { max-width: 38vw; font-size: .72rem; }
+  .teacher-portal .teacher-portal-content { padding-right: 10px !important; padding-left: 10px !important; }
+  .teacher-card-table .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label] {
+    grid-template-columns: minmax(68px, .34fr) minmax(0, 1fr);
+    gap: 7px;
+    padding-right: 9px;
+    padding-left: 9px;
+  }
 }
