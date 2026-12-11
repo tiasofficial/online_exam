@@ -219,9 +219,15 @@ class CreateTestForm extends React.Component {
          finalSubjects = currentClass.subjects.map(s => s._id);
       }
 
-      this.props.createTestAction({...this.state, examFormat: currentClass.examType, subjects: finalSubjects, duration: dur/1000}, (testId) => {
-        this.setState({ createdTestId: testId, setupStep: 1, isSubmitting: false, subjects: finalSubjects });
-      });
+      this.props.createTestAction(
+        {...this.state, examFormat: currentClass.examType, subjects: finalSubjects, duration: dur/1000},
+        (testId) => {
+          this.setState({ createdTestId: testId, setupStep: 1, isSubmitting: false, subjects: finalSubjects });
+        },
+        () => {
+          this.setState({ isSubmitting: false });
+        }
+      );
     }
   }
 

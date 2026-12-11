@@ -125,7 +125,7 @@ var generateTestpaper =  async(subjects, maxmarks, queTypes) => {
 var createTest = async (req,res,next) => {
   var creator = req.user || null;
   if(creator == null || req.user.usertype != 'TEACHER') {
-    res.status(401).json({
+    return res.status(401).json({
       success : false,
       message : "Permissions not granted!"
     })
@@ -156,7 +156,7 @@ var createTest = async (req,res,next) => {
   let examFormat = req.body.examFormat;
   if (!examFormat && req.body.targetClass) {
     const targetClass = await classModel.findById(req.body.targetClass);
-    if (targetClass && ['JEE-Advanced-Paper-1', 'JEE-Advanced-Paper-2'].includes(targetClass.examType)) examFormat = targetClass.examType;
+    if (targetClass && targetClass.examType) examFormat = targetClass.examType;
   }
   var tempdata = new testModel({
     title : req.body.title,
@@ -998,11 +998,11 @@ var addExamQuestion = async (req, res, next) => {
         ? parseInt(req.body.questionIndex)
         : test.questions.length);
 
-      if (!subjName && classExamType === 'JEE-Mains') {
+      if (!subjName && format === 'JEE-Mains') {
         subjName = 'Physics';
         if (qIndex >= 25 && qIndex < 50) subjName = 'Chemistry';
         if (qIndex >= 50) subjName = 'Mathematics';
-      } else if (!subjName && classExamType === 'NEET') {
+      } else if (!subjName && format === 'NEET') {
         subjName = 'Physics';
         if (qIndex >= 45 && qIndex < 90) subjName = 'Chemistry';
         if (qIndex >= 90) subjName = 'Biology';

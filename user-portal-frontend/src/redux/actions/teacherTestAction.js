@@ -4,35 +4,52 @@ import { ActionTypes } from "../action-types";
 import Auth from "../../helper/Auth"
 import { setAlert } from "./alertAction";
 
-export const createTestAction = (details, cb) => {
+export const createTestAction = (details, cb, onError) => {
   return async(dispatch)=> {
-    const response = await axios.post(apis.BASE + apis.CREATE_QUESTION, details, {
-      headers:{
-        'Authorization':`Bearer ${Auth.retriveToken()}`
-      }
-    })
-    if(response.data.success) {
-      dispatch({
-        type:ActionTypes.SET_ALERT,
-        payload : {
-          isAlert : true,
-          title : "Success",
-          type : "success",
-          message : response.data.message
+    try {
+      const response = await axios.post(apis.BASE + apis.CREATE_QUESTION, details, {
+        headers:{
+          'Authorization':`Bearer ${Auth.retriveToken()}`
         }
       })
-      if (cb) cb(response.data.testId);
-    }
-    else {
+      if(response.data.success) {
+        dispatch({
+          type:ActionTypes.SET_ALERT,
+          payload : {
+            isAlert : true,
+            title : "Success",
+            type : "success",
+            message : response.data.message
+          }
+        })
+        if (cb) cb(response.data.testId);
+      }
+      else {
+        dispatch({
+          type:ActionTypes.SET_ALERT,
+          payload : {
+            isAlert : true,
+            title : "Submit Error",
+            type : "error",
+            message : response.data.message
+          }
+        })
+        if (onError) onError();
+      }
+    } catch (err) {
+      const errMsg = err.response && err.response.data && err.response.data.message
+        ? err.response.data.message
+        : (err.message || "Unable to create test");
       dispatch({
         type:ActionTypes.SET_ALERT,
         payload : {
           isAlert : true,
           title : "Submit Error",
           type : "error",
-          message : response.data.message
+          message : errMsg
         }
       })
+      if (onError) onError();
     }
   }
 }
