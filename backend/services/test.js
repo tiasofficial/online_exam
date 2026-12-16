@@ -683,6 +683,10 @@ var getTestQuestionsForTeacher = async(req,res,next) => {
       }
       res.json({
         success : true,
+        testTitle: test.title,
+        maxmarks: test.maxmarks,
+        duration: test.duration,
+        examFormat: test.examFormat || (test.targetClass && test.targetClass.examType) || null,
         totalQuestions : questions.length,
         questions : questions.map(x=>({ 
           _id:x._id,

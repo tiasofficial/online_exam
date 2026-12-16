@@ -13,6 +13,7 @@ import axios from 'axios';
 import apis from '../../../helper/Apis';
 import Auth from '../../../helper/Auth';
 import { editTestTimeAction, reassignStudentTestAction } from '../../../redux/actions/teacherTestAction';
+import { downloadQuestionPaperPdf, downloadAnswerKeyPdf } from '../../../helper/testPaperPdf';
 
 
 const useStyles = ()=>({
@@ -96,7 +97,8 @@ class ViewTest extends React.Component {
       reassignStudentId: null,
       reassignStudentName: '',
       reassignEndTime: '',
-      loadingAssigned: false
+      loadingAssigned: false,
+      exportingPdfMode: null
     }
   }
 
@@ -228,6 +230,38 @@ class ViewTest extends React.Component {
     });
   }
 
+  handleExportPdf = async (mode) => {
+    const test = this.props.testDetails.test;
+    if (!test?._id) return;
+    this.setState({ exportingPdfMode: mode });
+    try {
+      const response = await axios.post(apis.BASE + apis.GET_TEST_QUESTIONS_TEACHER, { testid: test._id }, {
+        headers: { 'Authorization': `Bearer ${Auth.retriveToken()}` }
+      });
+      if (!response.data || !response.data.success) {
+        this.props.setAlert({ isAlert: true, type: 'error', title: 'Error', message: response.data?.message || 'Failed to fetch questions' });
+        return;
+      }
+      const payload = {
+        testTitle: response.data.testTitle || test.title,
+        targetClassName: response.data.targetClassName || '',
+        maxmarks: response.data.maxmarks ?? test.maxmarks,
+        duration: response.data.duration ?? test.duration,
+        examFormat: response.data.examFormat,
+        questions: response.data.questions || []
+      };
+      if (mode === 'paper') {
+        downloadQuestionPaperPdf(payload);
+      } else {
+        downloadAnswerKeyPdf(payload);
+      }
+    } catch (err) {
+      this.props.setAlert({ isAlert: true, type: 'error', title: 'Error', message: err.message || 'Failed to export PDF' });
+    } finally {
+      this.setState({ exportingPdfMode: null });
+    }
+  }
+
 
   
 
@@ -320,9 +354,27 @@ class ViewTest extends React.Component {
           <div className={this.props.classes.fieldkey}>Result Time</div>
           <div className={this.props.classes.fieldvalue}>{this.state.resultTime}</div>
         </div>
-        <Button variant="contained" color="primary" onClick={this.togglePreview} className={this.props.classes.btn}>
-          {this.state.showPreview ? "Hide Preview" : "Preview Questions"}
-        </Button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', margin: '20px 0' }}>
+          <Button variant="contained" color="primary" onClick={this.togglePreview}>
+            {this.state.showPreview ? "Hide Preview" : "Preview Questions"}
+          </Button>
+          <Button
+            variant="outlined"
+            color="primary"
+            onClick={() => this.handleExportPdf('paper')}
+            disabled={this.state.exportingPdfMode === 'paper'}
+          >
+            {this.state.exportingPdfMode === 'paper' ? "Generating..." : "Download Paper PDF"}
+          </Button>
+          <Button
+            variant="outlined"
+            style={{ color: '#2e7d32', borderColor: '#2e7d32' }}
+            onClick={() => this.handleExportPdf('answerKey')}
+            disabled={this.state.exportingPdfMode === 'answerKey'}
+          >
+            {this.state.exportingPdfMode === 'answerKey' ? "Generating..." : "Download Answer Key PDF"}
+          </Button>
+        </div>
         {this.state.showPreview && this.props.testDetails.previewQuestions && (
           <div style={{textAlign: 'left', marginTop: '20px', borderTop: '1px solid #ccc', paddingTop: '20px'}}>
             <h3>Preview Exam Questions</h3>

@@ -6,8 +6,7 @@ import { getTestDetailsFromId, getTestQuestionsForTeacherAction, getAllTestActio
 import axios from "axios";
 import apis from "../../../helper/Apis";
 import Auth from "../../../helper/Auth";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import { downloadQuestionPaperPdf, downloadAnswerKeyPdf } from "../../../helper/testPaperPdf";
 
 const getImageUrl = (path) => {
   if (!path || path === 'null' || path === 'undefined') return '';
@@ -43,7 +42,41 @@ class TestTable extends React.Component {
       allStudents: [],
       assignedStudentIds: [],
       loadingAssignId: null,
-      loadingResultsId: null
+      loadingResultsId: null,
+      loadingPaperId: null,
+      loadingAnswerKeyId: null
+    }
+  }
+
+  onExportTestPdf = async (event, test, mode) => {
+    const loadingKey = mode === 'paper' ? 'loadingPaperId' : 'loadingAnswerKeyId';
+    this.setState({ [loadingKey]: test._id });
+    try {
+      const response = await axios.post(apis.BASE + apis.GET_TEST_QUESTIONS_TEACHER, { testid: test._id }, {
+        headers: { 'Authorization': `Bearer ${Auth.retriveToken()}` }
+      });
+      if (!response.data || !response.data.success) {
+        alert("Failed to fetch test questions: " + (response.data?.message || "Unknown error"));
+        return;
+      }
+      const payload = {
+        testTitle: response.data.testTitle || test.title,
+        targetClassName: response.data.targetClassName || test.targetClass?.name || '',
+        maxmarks: response.data.maxmarks,
+        duration: response.data.duration,
+        examFormat: response.data.examFormat,
+        questions: response.data.questions || []
+      };
+      if (mode === 'paper') {
+        downloadQuestionPaperPdf(payload);
+      } else {
+        downloadAnswerKeyPdf(payload);
+      }
+    } catch (err) {
+      console.error("Failed to generate PDF:", err);
+      alert("Error generating PDF: " + (err.message || err));
+    } finally {
+      this.setState({ [loadingKey]: null });
     }
   }
 
@@ -309,14 +342,43 @@ class TestTable extends React.Component {
                 <TableCell data-label="Test" onClick={(event)=>(this.onTestClick(event,test._id))} style={{cursor:'pointer', color:'blue', textDecoration:'underline'}}>{test.title}</TableCell>
                 <TableCell data-label="Status">{test.status}</TableCell>
                 <TableCell data-label="Actions">
-                  <Button variant="outlined" color="primary" onClick={(event) => this.onPreviewClick(event, test._id, test.title)} style={{marginRight: '10px'}}>
+                  <Button variant="outlined" color="primary" onClick={(event) => this.onPreviewClick(event, test._id, test.title)} style={{marginRight: '10px', marginBottom: '6px'}}>
                     Preview
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    color="primary"
+                    onClick={(event) => this.onExportTestPdf(event, test, 'paper')}
+                    style={{marginRight: '10px', marginBottom: '6px'}}
+                    disabled={this.state.loadingPaperId === test._id}
+                  >
+                    {this.state.loadingPaperId === test._id ? (
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <CircularProgress size={16} color="inherit" /> Loading...
+                      </span>
+                    ) : (
+                      "Paper PDF"
+                    )}
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    style={{marginRight: '10px', marginBottom: '6px', color: '#2e7d32', borderColor: '#2e7d32'}}
+                    onClick={(event) => this.onExportTestPdf(event, test, 'answerKey')}
+                    disabled={this.state.loadingAnswerKeyId === test._id}
+                  >
+                    {this.state.loadingAnswerKeyId === test._id ? (
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <CircularProgress size={16} color="inherit" /> Loading...
+                      </span>
+                    ) : (
+                      "Answer Key PDF"
+                    )}
                   </Button>
                   <Button 
                     variant="outlined" 
                     color="primary" 
                     onClick={(event) => this.onAssignClick(event, test._id, test.title)} 
-                    style={{marginRight: '10px'}}
+                    style={{marginRight: '10px', marginBottom: '6px'}}
                     disabled={this.state.loadingAssignId === test._id}
                   >
                     {this.state.loadingAssignId === test._id ? (
@@ -332,7 +394,7 @@ class TestTable extends React.Component {
                       variant="outlined" 
                       color="secondary" 
                       onClick={(event) => this.onResultsClick(event, test._id, test.title)} 
-                      style={{marginRight: '10px'}}
+                      style={{marginRight: '10px', marginBottom: '6px'}}
                       disabled={this.state.loadingResultsId === test._id}
                     >
                       {this.state.loadingResultsId === test._id ? (
@@ -344,7 +406,7 @@ class TestTable extends React.Component {
                       )}
                     </Button>
                   ) : null}
-                  <Button variant="outlined" style={{color: 'red', borderColor: 'red'}} onClick={(event) => this.onDeleteClick(event, test._id)}>
+                  <Button variant="outlined" style={{color: 'red', borderColor: 'red', marginBottom: '6px'}} onClick={(event) => this.onDeleteClick(event, test._id)}>
                     Delete
                   </Button>
                 </TableCell>
