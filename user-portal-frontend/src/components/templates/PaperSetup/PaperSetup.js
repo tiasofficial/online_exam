@@ -691,41 +691,95 @@ class PaperSetup extends Component {
 
             {targetClassName === 'JEE-Advanced-Paper-1' || targetClassName === 'JEE-Advanced-Paper-2' ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <Typography variant="h6" style={{ color: '#0f172a', fontWeight: 'bold' }}>{targetClassName === 'JEE-Advanced-Paper-1' ? 'JEE Advanced Paper 1 · 48 Questions · 180 Marks' : 'JEE Advanced Paper 2 · 54 Questions · 180 Marks'}</Typography>
-                <Typography variant="body2">Questions are grouped by subject: Mathematics first ({targetClassName.endsWith('1') ? '1–16' : '1–18'}), Physics second ({targetClassName.endsWith('1') ? '17–32' : '19–36'}), and Chemistry last ({targetClassName.endsWith('1') ? '33–48' : '37–54'}). The subject is locked by question number. Each subject repeats the section pattern below and carries 60 marks.</Typography>
-                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
-                  <Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 1 · Q1–4 · Single choice · +3 correct / −1 incorrect / 0 unanswered</Typography>
-                  <Typography variant="body2">Select exactly one of four options.</Typography>
+                <Typography variant="h6" style={{ color: '#0f172a', fontWeight: 'bold' }}>
+                  {targetClassName === 'JEE-Advanced-Paper-1' ? 'JEE Advanced Paper 1 · 48 Questions · 180 Marks' : 'JEE Advanced Paper 2 · 54 Questions · 180 Marks'}
+                </Typography>
+
+                <div style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 8, padding: 14 }}>
+                  <Typography variant="subtitle2" style={{ fontWeight: 'bold', color: '#1e3a8a', marginBottom: 4 }}>
+                    1. Subject Order &amp; Locked Question Slots
+                  </Typography>
+                  <Typography variant="body2" style={{ color: '#334155' }}>
+                    Questions are strictly grouped by subject: <strong>Mathematics ({targetClassName.endsWith('1') ? 'Q1–16' : 'Q1–18'})</strong>, <strong>Physics ({targetClassName.endsWith('1') ? 'Q17–32' : 'Q19–36'})</strong>, and <strong>Chemistry ({targetClassName.endsWith('1') ? 'Q33–48' : 'Q37–54'})</strong>. Each subject carries <strong>60 marks</strong> and repeats the exact 4-section pattern below. Selecting any slot in the right palette automatically locks its Subject, Question Type, and Marks—you only add the question content, options (for choice questions), and official answer key.
+                  </Typography>
                 </div>
+
                 <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
-                  <Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 2 · {targetClassName.endsWith('1') ? 'Q5–8' : 'Q5–9'} · Multiple select · +4 exact, +3/+2/+1 partial, −1 other attempted combinations, 0 unanswered</Typography>
-                  <Typography variant="body2">+3 when all four options are correct and exactly three are selected; +2 when at least three are correct and two correct options are selected; +1 when at least two are correct and one correct option is selected. Unanswered: 0. All other combinations: −1.</Typography>
+                  <Typography variant="subtitle2" style={{ fontWeight: 'bold', color: '#0f172a', marginBottom: 4 }}>
+                    2. Within each subject · Section 1 · Q1–4 · Single Choice (+3 / −1 / 0)
+                  </Typography>
+                  <Typography variant="body2" style={{ color: '#334155' }}>
+                    <strong>Marking:</strong> +3 for correct option, −1 for wrong option, 0 if left unanswered.<br />
+                    <strong>Teacher Setup:</strong> Enter 4 options (text and/or images) and choose the 1 correct option in the Answer Key dropdown.
+                  </Typography>
                 </div>
-                {targetClassName.endsWith('1') ? <>
-                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 3 · Q9–12 · Numerical · +4 correct / 0 otherwise</Typography><Typography variant="body2">Accepted values are compared to two decimal places using the on-screen numeric keypad.</Typography></div>
-                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 4 · Q13–16 · Single choice · +4 correct / −1 incorrect / 0 unanswered</Typography><Typography variant="body2">The supplied paper describes match-list questions with four answer combinations.</Typography></div>
-                </> : <>
-                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 3 · Q10–14 · Numerical · +4 correct / 0 otherwise</Typography><Typography variant="body2">Use the on-screen numeric keypad; answers with more than two decimals are reduced to two decimal places.</Typography></div>
-                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}><Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>Within each subject · Section 4 · Q15–18 · Numerical · +2 correct / 0 otherwise</Typography><Typography variant="body2">These are two shared-stem pairs. Use the on-screen numeric keypad; answers are evaluated to two decimal places.</Typography></div>
-                </>}
+
+                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
+                  <Typography variant="subtitle2" style={{ fontWeight: 'bold', color: '#0f172a', marginBottom: 4 }}>
+                    3. Within each subject · Section 2 · {targetClassName.endsWith('1') ? 'Q5–8' : 'Q5–9'} · Multiple Select (+4 / +3 / +2 / +1 / −1 / 0)
+                  </Typography>
+                  <Typography variant="body2" style={{ color: '#334155' }}>
+                    <strong>Teacher Setup:</strong> Enter all 4 options and tick <strong>all</strong> correct options in the multi-select Answer Key dropdown.<br />
+                    <strong>Marking Rules:</strong><br />
+                    • <strong>+4</strong>: All correct options selected and zero wrong options.<br />
+                    • <strong>+3</strong>: All 4 options are correct in the key, and the student selects any 3.<br />
+                    • <strong>+2</strong>: At least 3 options are correct in the key, and the student selects 2 correct options (no wrong options).<br />
+                    • <strong>+1</strong>: At least 2 options are correct in the key, and the student selects 1 correct option (no wrong options).<br />
+                    • <strong>0</strong>: Unanswered (no option selected).<br />
+                    • <strong>−1</strong>: Any other attempted combination (selecting even 1 wrong option results in −1).
+                  </Typography>
+                </div>
+
+                <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 8, padding: 14 }}>
+                  <Typography variant="subtitle2" style={{ fontWeight: 'bold', color: '#166534', marginBottom: 4 }}>
+                    4. How Numerical Value Questions Work ({targetClassName.endsWith('1') ? 'Section 3 · Q9–12 · +4 / 0' : 'Section 3 (Q10–14 · +4 / 0) & Section 4 (Q15–18 · +2 / 0)'})
+                  </Typography>
+                  <Typography variant="body2" style={{ color: '#14532d' }}>
+                    • <strong>Teacher Answer Key Entry:</strong> Enter a single numeric value (integer, negative, or decimal—for example <code>5</code>, <code>-12.5</code>, or <code>3.14</code>). Do <strong>not</strong> write units, commas, fractions, or words.<br />
+                    • <strong>Student Input Interface:</strong> Direct keyboard typing is disabled during the exam; students enter digits (<code>0–9</code>), minus sign (<code>-</code>), and decimal point (<code>.</code>) via the <strong>on-screen numeric keypad</strong> (with <code>Del</code> and <code>Clear</code> buttons).<br />
+                    • <strong>Auto-Evaluation Logic (2 Decimal Places):</strong> Both the student&apos;s response and your answer key are parsed as numbers and compared rounded to <strong>2 decimal places</strong> (e.g., <code>3</code>, <code>3.0</code>, and <code>3.00</code> all match <code>3</code>; <code>2.456</code> rounds to <code>2.46</code>).<br />
+                    • <strong>Marking:</strong> {targetClassName.endsWith('1') ? 'Section 3 awards +4 if exact to 2 decimal places, and 0 otherwise (no negative marking; blank is unanswered).' : 'Section 3 (Q10–14) awards +4 and Section 4 (Q15–18, two shared-stem pairs) awards +2 if exact to 2 decimal places, and 0 otherwise (no negative marking; blank is unanswered).'}
+                  </Typography>
+                </div>
+
+                {targetClassName.endsWith('1') ? (
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
+                    <Typography variant="subtitle2" style={{ fontWeight: 'bold', color: '#0f172a', marginBottom: 4 }}>
+                      5. Within each subject · Section 4 · Q13–16 · Match-List Single Choice (+4 / −1 / 0)
+                    </Typography>
+                    <Typography variant="body2" style={{ color: '#334155' }}>
+                      <strong>Marking:</strong> +4 for correct match combination, −1 for wrong option, 0 if unanswered.<br />
+                      <strong>Teacher Setup:</strong> Present the List I / List II table in the question text or image, enter the 4 match combinations as Option 1–4 (e.g. <code>P-2, Q-1, R-4, S-3</code>), and select the 1 correct combination.
+                    </Typography>
+                  </div>
+                ) : (
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14 }}>
+                    <Typography variant="subtitle2" style={{ fontWeight: 'bold', color: '#0f172a', marginBottom: 4 }}>
+                      5. Within each subject · Section 4 · Q15–18 · Shared-Stem Numerical Pairs (+2 / 0)
+                    </Typography>
+                    <Typography variant="body2" style={{ color: '#334155' }}>
+                      <strong>Structure:</strong> Two shared-stem (paragraph/passage) pairs per subject: Q15–16 share one stem, and Q17–18 share a second stem. Include the stem in both questions (or upload the stem image on each) so students can see it on every screen.<br />
+                      <strong>Marking:</strong> +2 for correct answer (evaluated to 2 decimal places), 0 if incorrect or unanswered (no negative marking).
+                    </Typography>
+                  </div>
+                )}
               </div>
             ) : targetClassName === 'JEE-Mains' ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <Typography variant="h6" style={{ color: '#0f172a', fontWeight: 'bold' }}>JEE-Mains Pattern (75 Questions Total)</Typography>
-                <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 16px' }}>
-                  <Typography variant="subtitle2" style={{ color: '#2563eb', fontWeight: 'bold' }}>Physics (Q 1 - 25)</Typography>
-                  <Typography variant="body2" style={{ color: '#475569' }}>• Q 1 - 20: Single Choice (+4 / -1)</Typography>
-                  <Typography variant="body2" style={{ color: '#475569' }}>• Q 21 - 25: Integer / Numerical (+4 / -1)</Typography>
+                <Typography variant="h6" style={{ color: '#0f172a', fontWeight: 'bold' }}>JEE-Mains Pattern (75 Questions · 300 Marks)</Typography>
+                <div style={{ backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '12px 16px' }}>
+                  <Typography variant="subtitle2" style={{ color: '#1e3a8a', fontWeight: 'bold', marginBottom: 4 }}>Subject &amp; Question Distribution</Typography>
+                  <Typography variant="body2" style={{ color: '#334155' }}>• <strong>Physics (Q1–25):</strong> Q1–20 Single Choice (+4 / −1) · Q21–25 Numerical (+4 / −1)</Typography>
+                  <Typography variant="body2" style={{ color: '#334155' }}>• <strong>Chemistry (Q26–50):</strong> Q26–45 Single Choice (+4 / −1) · Q46–50 Numerical (+4 / −1)</Typography>
+                  <Typography variant="body2" style={{ color: '#334155' }}>• <strong>Mathematics (Q51–75):</strong> Q51–70 Single Choice (+4 / −1) · Q71–75 Numerical (+4 / −1)</Typography>
                 </div>
-                <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 16px' }}>
-                  <Typography variant="subtitle2" style={{ color: '#059669', fontWeight: 'bold' }}>Chemistry (Q 26 - 50)</Typography>
-                  <Typography variant="body2" style={{ color: '#475569' }}>• Q 26 - 45: Single Choice (+4 / -1)</Typography>
-                  <Typography variant="body2" style={{ color: '#475569' }}>• Q 46 - 50: Integer / Numerical (+4 / -1)</Typography>
-                </div>
-                <div style={{ backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 16px' }}>
-                  <Typography variant="subtitle2" style={{ color: '#d97706', fontWeight: 'bold' }}>Mathematics (Q 51 - 75)</Typography>
-                  <Typography variant="body2" style={{ color: '#475569' }}>• Q 51 - 70: Single Choice (+4 / -1)</Typography>
-                  <Typography variant="body2" style={{ color: '#475569' }}>• Q 71 - 75: Integer / Numerical (+4 / -1)</Typography>
+                <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #86efac', borderRadius: '8px', padding: '12px 16px' }}>
+                  <Typography variant="subtitle2" style={{ color: '#166534', fontWeight: 'bold', marginBottom: 4 }}>How Numerical Answers Work (Q21–25, Q46–50, Q71–75)</Typography>
+                  <Typography variant="body2" style={{ color: '#14532d' }}>
+                    • <strong>Teacher Entry:</strong> Enter only a numeric value (integer, negative, or decimal—no units or text).<br />
+                    • <strong>Student Keypad &amp; Grading:</strong> Students answer using the on-screen numeric keypad (<code>0–9</code>, <code>-</code>, <code>.</code>, <code>Del</code>, <code>Clear</code>). Values are compared rounded to <strong>2 decimal places</strong> (e.g. <code>5</code> matches <code>5.00</code>).<br />
+                    • <strong>Marking:</strong> +4 for correct, −1 for wrong numeric attempt, 0 if left blank.
+                  </Typography>
                 </div>
               </div>
             ) : targetClassName === 'NEET' ? (
@@ -849,7 +903,18 @@ class PaperSetup extends Component {
 
               {/* Correct Answer Section */}
               {this.state.questionType === 'NUMERICAL' ? (
-                <TextField label="Correct Answer (Numeric)" name="answer" type="number" value={this.state.answer} onChange={this.handleInputChange} margin="normal" variant="outlined" inputProps={{ step: "any" }} fullWidth />
+                <TextField
+                  label="Correct Answer (Numeric)"
+                  name="answer"
+                  type="number"
+                  value={this.state.answer}
+                  onChange={this.handleInputChange}
+                  margin="normal"
+                  variant="outlined"
+                  inputProps={{ step: "any" }}
+                  helperText="Enter a single number only (integer, negative, or decimal, e.g. 5, -12.5, 3.14). Do not include units. Compared to 2 decimal places."
+                  fullWidth
+                />
               ) : this.state.questionType === 'MULTIPLE' ? (
                 <FormControl variant="outlined" margin="normal" fullWidth>
                   <InputLabel>Correct Answer</InputLabel>

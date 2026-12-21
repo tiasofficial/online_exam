@@ -1083,13 +1083,18 @@ class TestPage extends React.Component {
                       <Typography variant="body2">{totalPaperQuestions} questions · 180 marks · {durationMins} minutes. Subject blocks are Mathematics (Q1–{mathEnd}), Physics (Q{physicsStart}–{physicsEnd}), then Chemistry (Q{chemistryStart}–{totalPaperQuestions}). Move between questions using the subject tabs and question palette. Use the on-screen numeric keypad for numerical answers and review the palette before submission.</Typography>
                       <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)', border: '1px solid rgba(255,255,255,.9)' }}><strong>Within each subject · Section 1 · Q1–4:</strong> Single choice, +3 correct, −1 incorrect, 0 unanswered.</div>
                       <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)', border: '1px solid rgba(255,255,255,.9)' }}><strong>Within each subject · Section 2 · {paper1 ? 'Q5–8' : 'Q5–9'}:</strong> +4 for all correct options; +3 when all four are correct and you select exactly three; +2 when at least three are correct and you select two correct options; +1 when at least two are correct and you select one correct option; 0 unanswered; −1 for all other combinations.</div>
-                      {paper1 ? <>
-                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Within each subject · Section 3 · Q9–12:</strong> Numerical, +4 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
-                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Within each subject · Section 4 · Q13–16:</strong> Match list, choose one listed combination; +4 correct, −1 incorrect and 0 unanswered.</div>
-                      </> : <>
-                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Within each subject · Section 3 · Q10–14:</strong> Numerical, +4 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
-                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.72)' }}><strong>Within each subject · Section 4 · Q15–18:</strong> Numerical, +2 correct and 0 otherwise. Values are evaluated to two decimal places.</div>
-                      </>}
+                      <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.85)', border: '1px solid #cbd5e1' }}>
+                        <strong>How Numerical Questions Work ({paper1 ? 'Section 3 · Q9–12' : 'Section 3 · Q10–14 & Section 4 · Q15–18'}):</strong><br />
+                        • Use the <strong>on-screen numeric keypad</strong> (<code>0–9</code>, <code>-</code>, <code>.</code>, <code>Del</code>, <code>Clear</code>)—physical keyboard typing is disabled.<br />
+                        • Put <code>-</code> only at the beginning for negative numbers, and use at most one decimal point (<code>.</code>).<br />
+                        • Values are evaluated rounded to <strong>2 decimal places</strong> (e.g., <code>3</code>, <code>3.0</code>, and <code>3.00</code> are treated equally; <code>2.456</code> rounds to <code>2.46</code>).<br />
+                        • {paper1 ? 'Marking: +4 for exact match, 0 if incorrect or left blank (no negative marking).' : 'Marking: +4 in Section 3 (Q10–14) and +2 in Section 4 (Q15–18, shared-stem pairs) for exact match; 0 if incorrect or left blank (no negative marking).'}
+                      </div>
+                      {paper1 && (
+                        <div style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,.85)', border: '1px solid #cbd5e1' }}>
+                          <strong>Within each subject · Section 4 · Q13–16 (Match List):</strong> Single choice—choose one listed combination; +4 correct, −1 incorrect, 0 unanswered.
+                        </div>
+                      )}
                       <div style={{ padding: 14, borderRadius: 14, background: 'rgba(224,231,255,.72)' }}><strong>Submission:</strong> Your saved responses are submitted when the timer ends. You can submit earlier using the Submit button.</div>
                     </div>
                   );
@@ -1111,6 +1116,14 @@ class TestPage extends React.Component {
                         <Typography variant="subtitle2" style={{ color: '#d97706', fontWeight: 'bold' }}>Mathematics (Q 51 - 75)</Typography>
                         <Typography variant="body2" style={{ color: '#475569' }}>• Q 51 - 70: Single Choice (+4 Correct / -1 Incorrect)</Typography>
                         <Typography variant="body2" style={{ color: '#475569' }}>• Q 71 - 75: Integer / Numerical Answer (+4 Correct / -1 Incorrect)</Typography>
+                      </div>
+                      <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #86efac', borderRadius: '8px', padding: '14px 16px' }}>
+                        <Typography variant="subtitle2" style={{ color: '#166534', fontWeight: 'bold', marginBottom: 4 }}>How Numerical Answers Work (Q21–25, Q46–50, Q71–75)</Typography>
+                        <Typography variant="body2" style={{ color: '#14532d' }}>
+                          • Use the <strong>on-screen numeric keypad</strong> (<code>0–9</code>, <code>-</code>, <code>.</code>, <code>Del</code>, <code>Clear</code>)—direct keyboard input is disabled.<br />
+                          • Enter only a valid number (put <code>-</code> only at the start if negative). Answers are compared rounded to <strong>2 decimal places</strong> (e.g. <code>5</code> = <code>5.00</code>).<br />
+                          • Leaving the box empty counts as unanswered (0 marks). Wrong numeric answers carry <strong>-1</strong> negative mark.
+                        </Typography>
                       </div>
                       <div style={{ backgroundColor: '#fef3c7', borderLeft: '4px solid #f59e0b', padding: '12px 16px', borderRadius: '4px' }}>
                         <Typography variant="body2" style={{ color: '#92400e', fontWeight: '500' }}>
@@ -1168,6 +1181,13 @@ class TestPage extends React.Component {
                           <Typography variant="body2" style={{ color: '#475569' }}>• Q 51 - 70: Single Choice (+4 / -1)</Typography>
                           <Typography variant="body2" style={{ color: '#71717a' }}>• Q 71 - 75: Integer / Numerical (+4 / -1)</Typography>
                         </div>
+                      </div>
+                      <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #86efac', borderRadius: '8px', padding: '14px 16px' }}>
+                        <Typography variant="subtitle2" style={{ color: '#166534', fontWeight: 'bold', marginBottom: 4 }}>How Numerical Answers Work</Typography>
+                        <Typography variant="body2" style={{ color: '#14532d' }}>
+                          • Use the <strong>on-screen numeric keypad</strong> (<code>0–9</code>, <code>-</code>, <code>.</code>, <code>Del</code>, <code>Clear</code>)—direct keyboard input is disabled.<br />
+                          • Enter only a valid number (put <code>-</code> only at the start if negative). Answers are compared rounded to <strong>2 decimal places</strong> (e.g. <code>5</code> = <code>5.00</code>).
+                        </Typography>
                       </div>
                       <div style={{ backgroundColor: '#fef3c7', borderLeft: '4px solid #f59e0b', padding: '12px 16px', borderRadius: '4px' }}>
                         <Typography variant="body2" style={{ color: '#92400e', fontWeight: '500' }}>
